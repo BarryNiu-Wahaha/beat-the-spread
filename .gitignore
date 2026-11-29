@@ -40,6 +40,7 @@ secrets.json
 *.db-*
 *.sql
 !/scripts/explore_nba_source.sql
+!/scripts/build_nba_warehouse.sql
 *.zip
 ~$*
 /Project_Next_Steps.docx

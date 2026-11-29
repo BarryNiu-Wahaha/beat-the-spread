@@ -1,10 +1,10 @@
 # Workbench 历史数据 ETL 交接 · 2026-11-28
 
-**用户尚未在 Workbench 对 RDS 执行 ETL，也尚未验证 RDS 结果。** 本次交付物是可供首次运行的[单场试点 SQL](../../scripts/build_nba_warehouse.sql)。RDS 上目标库是否存在、源库实际名称、MySQL 版本、权限和运行耗时均待核实。
+**用户已在 Workbench 对 RDS 成功运行单场 ETL**，报告结果为 **96:42、466 条事件、24 个试点回合**。两项计数与本地记录一致；本地记录的主客终场比分为 96:82。交接时未取得带列名的 RDS 结果行，比分差异仍待核对。
 
 ## 脚本当前覆盖范围
 
-默认源名为 `nba_source`，目标为 `nba_sim_dw`。脚本读取源库，在目标库建立球队、日期、比赛维度和事件、回合事实表。它加载球队维度，并对 `@load_game` 指定的一场常规赛加载比赛、事件和可识别的部分回合。默认比赛为 1996-11-01 湖人对太阳，ID 为 `0029600012`。同场重跑会在事务内替换该场目标回合和事件。
+[试点 SQL](../../scripts/build_nba_warehouse.sql) 从历史源库读取，写入 `nba_sim_dw`。下方查询使用本地工作区设置的源库名 `original_warehouse`，运行前按实际连接核对源库名。脚本加载球队维度，并对 `@load_game` 指定的一场常规赛加载比赛、事件和可识别的部分回合。默认比赛为 1996-11-01 湖人对太阳，ID 为 `0029600012`。同场重跑会在事务内替换该场目标回合和事件。
 
 ## 可供对照的本地结果
 
@@ -12,7 +12,22 @@
 
 ## 下次从哪里继续
 
-1. 在用户已连接的 Workbench 中确认源 schema，核对其 MySQL 版本和目标库权限。查看脚本开头说明及目标名，运行整份试点脚本，记录最后两个结果集与耗时，并与本地结果对照。
+2026-11-29 已确定下一阶段在 EMR 对照复跑，长期仓库存入 S3；实施入口见[新交接](2026-11-29-emr-spark-s3-warehouse.md)。以下只读查询供单场对照使用。
+
+1. 先在 Workbench 执行以下只读查询，保存带列名的结果。第一条并排显示源库与目标库的主、客队终场比分；第二条取同场最后一条非空事件比分，原文顺序为客队在前、主队在后。将三处数值与用户报告及本地记录核对，记录差异出现在哪一处，无需重新加载。
+
+   ```sql
+   SELECT g.game_id, s.pts_home AS source_home, s.pts_away AS source_away,
+          g.home_final AS dw_home, g.away_final AS dw_away
+   FROM nba_sim_dw.dim_game AS g
+   JOIN original_warehouse.game AS s ON s.game_id = g.game_id
+   WHERE g.game_id = '0029600012' AND s.season_type = 'Regular Season';
+
+   SELECT period_no, event_no, score_text AS away_home
+   FROM nba_sim_dw.fact_event
+   WHERE game_id = '0029600012' AND score_text IS NOT NULL
+   ORDER BY period_no DESC, event_no DESC LIMIT 1;
+   ```
 2. 用户需要的最终交付是批量加载目标范围内的历史比赛。先检查实际索引和查询计划，避免为每场比赛重复扫描全量事件。为批量作业提供按场核对、失败记录和恢复入口。
 3. 扩展并验证开场首攻、进攻篮板续攻、罚球、同时间事件、节末与加时。按场、按节核对得分、时钟、球权和回合覆盖情况，再将事实表用于 Spark 条件分布查询。
 

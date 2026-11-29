@@ -1,5 +1,7 @@
 # NBA Historical Data Migration: RDS → EMR HDFS — Handoff
 
+> Priority update — 2026-11-28: the [parallel warehouse/OLTP handoff](2026-11-28-parallel-historical-warehouse-and-oltp.md) supersedes this note's immediate-priority and warehouse-blocking instructions. The user will build the historical warehouse while a teammate builds OLTP; EMR/HDFS migration is not a prerequisite. Keep the checklist below as historical technical reference. S3 was discussed as an option, not provisioned or authorized for paid deployment.
+
 English version first; the original Chinese version follows below.
 
 - Created: 2026-11-24 20:53:05 EST (America/New_York, UTC−05:00).

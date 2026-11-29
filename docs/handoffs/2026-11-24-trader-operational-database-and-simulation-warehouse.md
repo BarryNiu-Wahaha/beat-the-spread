@@ -1,8 +1,9 @@
 # Trader Operations and Simulation Warehouse — Handoff
 
+> Priority update — 2026-11-28: read the [parallel warehouse/OLTP handoff](2026-11-28-parallel-historical-warehouse-and-oltp.md) first. A teammate owns OLTP; the user starts historical ETL and the simulation warehouse now, then integrates operational records later. This supersedes the HDFS-first and sequential implementation instructions below. Existing schema proposals and open business decisions remain reference material, not approved DDL.
+
 - Created: 2026-11-24 21:02:07 EST (America/New_York, UTC−05:00).
 - UTC: 2026-11-25 02:02:07 UTC.
-- Prepared by: Codex, based on the project owner's requirements and design discussion.
 - Status: conceptual handoff; no database schema, ETL, or application implementation has been completed for this design.
 - Purpose: preserve the operational database proposal and the direction for a warehouse tailored to the simulation workflow.
 

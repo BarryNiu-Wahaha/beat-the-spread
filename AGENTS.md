@@ -10,7 +10,9 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
-| 当前计划：EMR 复跑与 S3 历史仓库 | [Spark ETL 与 S3 交接](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md) | RDS 读取 → HDFS 暂存 → Spark 重建 → S3 长期保存；单场复跑、读回及扩量待实施 |
+| 当前全量历史仓库 | [EMR 全量常规赛验收与 S3 读取路径](docs/handoffs/2026-11-29-full-regular-season-warehouse.md) | 60,192 场审核，12,466,438 条常规赛事件，4,820,532 个入仓回合；100 场逐行对照通过 |
+| 2026-11-29 球权冲突诊断与 EMR 复跑 | [现行 S3 批次与逐事件实例](docs/handoffs/2026-11-29-possession-boundary-cases.md) | 同批 100 场，43 场完整、55 场部分保留、2 场比分异常隔离；S3 读回 18,325 个回合 |
+| 历史试点与运行方式 | [Spark ETL 与 S3 交接](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md) | 单场及 100 场试点记录；现行全量读取入口见上方全量交接 |
 | 当前实施：Workbench 单场 ETL | [试点交接](docs/handoffs/2026-11-28-workbench-etl-pilot.md) | 整场版已在 RDS 核实：466 条事件、188 个整场回合、35 个试点回合，比分 96–82 |
 | 当前任务：历史 Warehouse 与队友 OLTP 并行建设 | [docs/handoffs/2026-11-28-parallel-historical-warehouse-and-oltp.md](docs/handoffs/2026-11-28-parallel-historical-warehouse-and-oltp.md) | 用户已确认分工；先做历史 ETL，后接 OLTP；本次仅记录 |
 | 技术参考：RDS → EMR HDFS 数据 Pipeline | [docs/handoffs/2026-11-24-rds-to-emr-hdfs-migration.md](docs/handoffs/2026-11-24-rds-to-emr-hdfs-migration.md) | 优先级已被 11 月 28 日交接替代；检查清单保留 |
@@ -226,6 +228,18 @@ python scripts/collect_odds_to_mongodb.py --import-file data/collected/odds_mong
 - 每次实质工作后维护本文件的日期、证据与下一步，保持一个当前目标，不靠堆叠互相冲突的历史计划记录进度。
 
 ## 12. 下一步与本次整理记录
+
+### 2026-11-29 EMR 跨赛季 100 场
+
+EMR 处理 10 个赛季、100 场、46,011 条真实事件。S3 验收读回 41 场通过、7,939 个回合，其余 59 场保留逐场隔离原因。最大缺口是 37 场球权冲突；详见[批次交接](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md)。全量未执行。
+
+### 2026-11-29 EMR 单场验收通过
+
+RDS 源数据已在 EMR 暂存 HDFS。修复 driver 的 SQL 文件路径后，恢复 Step 完成；S3 读回 188 个回合的全字段指纹与 RDS 一致，三张维度表也已写入并读回。批次位置和 Step ID 见[交接](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md)。下一步为多场验证。
+
+### 2026-11-29 EMR 单场作业准备
+
+单场 PySpark 作业已发布至项目 S3；本地 Spark 3.5.8 重建的 188 行回合全部字段与 RDS 指纹一致。学校用户对作业目录的上传与对象校验通过。下一步在用户创建的 EMR 集群验证 JDBC、HDFS、集群角色的 S3 权限以及四张 Parquet 表读回；单场 pilot 暂不覆盖百万级批处理。[运行命令与验收记录](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md)
 
 ### 2026-11-29 整场回合
 

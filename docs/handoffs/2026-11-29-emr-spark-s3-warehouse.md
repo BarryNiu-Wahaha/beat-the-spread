@@ -11,6 +11,35 @@
 
 ## 下次从哪里开始
 
+**当前读取入口见[最新 100 场批次](2026-11-29-possession-boundary-cases.md)。** 下方首次 100 场验证的 S3 输出已清理。
+
+**100 场已在 EMR 完成。** 10 个赛季各 8 场常规时长和 2 场加时，共 46,011 条 RDS 事件；缺少逐事件数据的比赛按同赛季、同时长类别补选。本机从 RDS 提取原始输入经私有 S3 中转，EMR 将输入落 HDFS 并并行重建和核对。最终 Step `s-05429113LSOAXQ195HIR` 用时 56 秒；批次 `s3://draftkings-datalake/nba-sim/warehouse/validation100/9e95c12dee84436b81b8a0aaf4b81893/`。S3 独立读回 100 个唯一比赛审核结果、41 场通过、7,939 个回合，原试点 188 行边界与计数仍与 RDS 一致。20 场加时中 8 场通过；62 场含技术罚球，其中 24 场通过。通过场次中 52 次技术罚球单独记账，共 41 分。每场审核保留第一个隔离原因：球权冲突 37、特殊罚球 10、争球归属未知 3、未确定回合 3、节边界异常 3、重复事件 2、比分修正或缺失 1。下一次优先核对 37 场球权冲突的源事件。该批为分层验证样本，全量未运行。
+
+**云端已通过单场验收。** EMR 首次通过 JDBC 将 RDS 数据写入 HDFS，随后 driver 在 SparkFiles 临时目录找不到回合 SQL。修复版优先读取 driver 旁的 SQL，在读取源数据前检查路径。集群 `j-0783625HYPYHLZ00ZOU` 的恢复 Step `s-01002061IA76O4JASUIH` 复用同场 HDFS 快照，状态 COMPLETED。S3 批次 `s3://draftkings-datalake/nba-sim/warehouse/pilot/24315a1c357c4556aa6353ab8f375bd1/` 已读回验收记录：466 个输入事件，30 支球队、1 场比赛、1 个日期、188 个回合，回合全部字段与 RDS 指纹一致。下一步是多场验证。
+
+### 已准备的 EMR 单场作业（2026-11-29）
+
+入口为 [PySpark 作业](../../scripts/emr_warehouse_pilot.py)和[回合 SQL](../../scripts/emr_possessions.sql)。本地 Spark 3.5.8 从这场 SQLite 原始比赛记录生成 30 支球队、1 场比赛、1 个日期、188 个回合；将回合按节次与起始事件排序，全部列的 SHA-256 与 RDS 整场表相同。Windows 缺少 Hadoop 的 winutils，本地验证使用内存输入；HDFS 中转、从 EMR 直连 RDS、S3 Parquet 写入和读回仍需集群实测。
+
+学校账户在 us-east-1 可访问已有 bucket `draftkings-datalake`。作业发布目录为 `s3://draftkings-datalake/nba-sim/jobs/8c53208c7fa97c87/`。已用学生身份上传 Python、SQL、MySQL Connector/J 8.4.0 和含三个 AWS us-east-1 公开 RDS CA 的 PKCS12 文件，并核对每个对象的 SHA-256。RDS 实例 `draftkings-raw` 可用，VPC 为 `vpc-07573272d8a791344`，MySQL 端口为 3306。集群实例角色需能读作业前缀、读写试点结果前缀，并能通过网络及数据库认证。当前学生身份缺少枚举 Secrets Manager 的权限；如已有可用 secret，只需指定名称。
+
+**启动方法**（在 EMR primary 的交互式 Linux shell 中）。将 `RDS_HOST` 和 `DB_USER` 设为已授权连接的 endpoint 和用户名；在本机可用 `aws rds describe-db-instances --db-instance-identifier draftkings-raw --region us-east-1 --query 'DBInstances[0].Endpoint.Address' --output text --profile <学校profile>` 取得 endpoint。运行时在终端私下输入数据库密码。无人值守的 YARN 作业可用 `--secret-id` 指定实例角色有权读取的现有 JSON secret（含 username、password）。
+
+```bash
+mkdir -p ~/nba-pilot-8c53208c7fa97c87
+cd ~/nba-pilot-8c53208c7fa97c87
+aws s3 cp s3://draftkings-datalake/nba-sim/jobs/8c53208c7fa97c87/ . --recursive
+spark-submit --master yarn --deploy-mode client \
+  --conf spark.sql.shuffle.partitions=4 \
+  --jars mysql-connector-j-8.4.0.jar \
+  --files emr_possessions.sql,rds-us-east-1.p12 \
+  emr_warehouse_pilot.py --db-host "${RDS_HOST:?set RDS_HOST}" --db-user "${DB_USER:?set DB_USER}" \
+  --truststore ./rds-us-east-1.p12 --work hdfs:///user/hadoop/nba-pilot \
+  --output s3://draftkings-datalake/nba-sim/warehouse/pilot
+```
+
+每次运行分配独立目录，三个源表先落 HDFS 再读回。输出四张 Parquet 表；全部从输出路径读回核对后才生成 `verified/` 验收记录，内含输出位置、行数与指纹。读取成功批次需使用该目录，失败批次可能已有部分文件。为另一集群或 Athena 登记表时指向该批次下各表路径。集群创建、提交 Step 和全量加载仍待进行。
+
 **最新单场基准（整场版）**：主表 `fact_possession` 改存整场重建，`fact_possession_pilot` 单独保留试点。用本地 0029600012 源记录在临时 MySQL 连跑最终 SQL 两次，输出逐行一致：466 个事件，188 个整场回合，35 个试点回合。湖人、太阳各 94 回合；逐节双方回合数分别为 24/24、25/25、25/25、20/20，各节时长合计 720 秒，主客终场 96–82。两队出手、罚球和失误均与本地 box score 一致。仅验证了这一场；待补其他比赛的特殊判罚。已在 draftkings-raw 的 nba_sim_dw 执行整场 ETL，独立连接读回 466 条事件、35 个试点和 188 个整场回合。湖人、太阳各 94 回合，比分 96–82，罚球出手 40/21；事件 361→366 为 4 分、2 次罚球。下文 24/35 均为旧规则对照；下一次 Spark 复跑整场应对照 188 行主表。
 
 **同日更新：Workbench 罚球扩展。** 当前 SQL 保留旧版防守篮板试点行，另从确认的防守篮板起点识别普通罚球序列，按得分、末罚和后续球权核对结束位置；罚球顺序可按起止事件回查。使用本地 SQLite 的单场源数据在临时 MySQL 连跑两次，均为 466 条事件、35 个试点回合，其中 24 个原试点回合、11 个含罚球回合。事件 361→366 包含两罚、末罚未中、进攻篮板和三分命中，共 4 分。RDS 已读回这 35 个试点回合。特殊罚球、无法确认的边界及其他起始类型仍待覆盖。回放遇到已判罚球时跟随真实结果，到下一确认回合起点再预测；本 SQL 只建设历史样本。

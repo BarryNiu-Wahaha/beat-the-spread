@@ -41,6 +41,7 @@ secrets.json
 *.sql
 !/scripts/explore_nba_source.sql
 !/scripts/build_nba_warehouse.sql
+!/scripts/emr_possessions.sql
 *.zip
 ~$*
 /Project_Next_Steps.docx

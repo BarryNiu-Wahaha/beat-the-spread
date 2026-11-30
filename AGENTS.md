@@ -23,9 +23,7 @@
 - 开始报告进度或执行任务前，核对交接引用的实际代码、测试与日志；交接文档不是实施完成或云端验证的证明。
 - 后续新增、更新或重命名交接文档时，同步维护本表、日期和相关链接，并注明旧文档是否被替代。交接统一放在 `docs/handoffs/`，不重新建立 `documents/` 或另一个 `agent.md`。
 
-**历史 warehouse 已有 MySQL 单场试点；Spark 批处理、S3 仓库、simulator、三个应用页面与 RAG 待实施。**
-
-**2026-11-29 当前阶段：以 RDS 单场试点为对照，在 EMR 上用 Spark 和 HDFS 复跑；历史分析仓库以 Parquet 长期保存在 S3。** 下一步准备单场作业、核对学校资源与权限、验证 S3 读回，再扩充规则并批量处理百万级真实事件。队友继续并行建设 Trader OLTP，后续接入业务 ETL。见[当前交接](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md)。
+**当前阶段（2026-11-30 文档核对）：** 11 月 29 日的 EMR 全量作业已在 S3 发布 4,820,532 个常规赛回合。README 已同步全量验收与覆盖范围。下一步从已保留的回合构建 simulator 条件抽样分布；队友并行建设 Trader OLTP。见[全量验收与 S3 路径](docs/handoffs/2026-11-29-full-regular-season-warehouse.md)。
 
 **Operational / warehouse 设计参考（2026-11-24）：** [英文交接 note](docs/handoffs/2026-11-24-trader-operational-database-and-simulation-warehouse.md) 保留 Trader 调整、版本、生效/撤销及运行记录的设计提议。表结构、事实粒度和审批策略尚未确认；其 HDFS 优先及顺序实施要求已被 11 月 28 日并行决定替代。
 

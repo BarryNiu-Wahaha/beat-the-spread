@@ -1,27 +1,34 @@
 # DraftKings NBA Game Monitoring & What-if Simulation Platform
 
-[Current proposal — Word, revised 21 November 2026](docs/proposal/DraftKings%20Project%20Proposal.docx): the two-page course proposal. [AGENTS.md](AGENTS.md) records current decisions, evidence and implementation steps. The simulator, warehouse, RAG and application remain to be implemented.
+This project helps sportsbook traders explore how a change in offensive assumptions could affect an NBA game. The first release will replay historical games. At a confirmed possession start, a trader will be able to select a team, adjust its three-point attempt frequency, two-point attempt frequency, turnover rate, pace or free-throw frequency, and compare the scenario with the baseline. Both forecasts will show the final margin, total points, win probability and probability of covering a specified spread.
 
-The platform will let sportsbook traders compare a baseline with scenario assumptions during historical NBA replay. One engine will use conditional empirical sampling and Monte Carlo simulation, preserving historical points-duration combinations. Traders can adjust **3PT Frequency, 2PT Frequency, Turnover Rate, Pace and FT Frequency** through sampling weights at key moments. Overrides apply to the selected team until expiry, replacement or withdrawal; traders do not need to adjust every possession.
+## Recent progress · 29 November 2026
 
-| Planned Streamlit page | Purpose |
+The historical possession warehouse is available in S3. The team extracted 12,466,438 regular-season play-by-play events from RDS MySQL. Spark on Amazon EMR used HDFS for staging, reconstructed possessions by game and wrote season-partitioned Parquet to S3. The resulting `fact_possession/` table contains **4,820,532 possessions**. The [warehouse handoff](docs/handoffs/2026-11-29-full-regular-season-warehouse.md) gives the S3 path and table names.
+
+| Outcome of the regular-season audit | Games |
+| --- | ---: |
+| All possessions retained | 9,603 |
+| Usable possessions retained, uncertain segments excluded | 16,442 |
+| Entire game excluded after quality checks | 1,346 |
+| Play-by-play unavailable | 32,801 |
+| **Total games audited** | **60,192** |
+
+Play-by-play covers 26 seasons from 1996–97 through 2022–23, with 2012–13 missing and gaps within seasons. The S3 readback matched every game audit row and all 18,325 possessions in the 100-game reference batch. For a specific game, use `game_audit/` to check coverage and `excluded_segments/` to locate gaps. [Possession rule examples and validation](docs/handoffs/2026-11-29-possession-boundary-cases.md)
+
+## What we are building next
+
+The next step is to group retained possessions by the game state known at the start of each possession and build the baseline sampling distributions. The planned Monte Carlo engine will sample points and elapsed game time together, update the score, clock and possession, and repeat through the end of the game. Trader adjustments will change the sampling weights for the selected team while the scenario is active.
+
+In parallel, a teammate is building the Trader operational database for scenario versions, effective periods, withdrawals and simulation runs. Once available, those records will feed the analytical warehouse alongside the historical game data. [Team responsibilities and integration plan](docs/handoffs/2026-11-28-parallel-historical-warehouse-and-oltp.md)
+
+| Planned Streamlit page | What the trader will do |
 | --- | --- |
-| Game Monitoring | Current game state, baseline forecasts and available timestamped market quotes |
-| What-if Simulator | Adjust the five controls, compare outcome distributions, save or revoke scenarios |
-| Research & Review | Retrieve cited evidence with RAG and retain adjustment rationale and review history |
+| Game Monitoring | Follow the replay score, clock, possession and baseline forecast, then open a scenario at the selected point. |
+| What-if Simulator | Adjust the five controls, compare outcomes with the baseline, and save or withdraw an adjustment. |
+| Research & Review | Retrieve cited evidence with RAG and review the rationale and results of earlier adjustments. |
 
-Model validation is an auxiliary tab/report. Spark will reconstruct possessions from the 13,592,899 historical events and support distribution aggregation and batch simulation. Interactive queries will use cached distributions. Existing RDS and Atlas services will support operational records, with a separate Star warehouse and a persistent Qdrant index. Distributed performance will be measured rather than assumed.
-
-[Earlier simulator plan — 20 November 2026](docs/planning/What_If_Simulator_Project_Plan_2026-11-20.html): retained planning history; page assignments and controls are superseded by the current proposal and AGENTS.md.
-
-[Earlier next steps — 19 November 2026](docs/planning/Next_Steps_2026-11-19.html): the preceding monitoring/investigation proposal, retained as historical context.
-
-Use [AGENTS.md](AGENTS.md) for the latest scope and priorities, the proposal for the product outline, and [data/metadata/README.md](data/metadata/README.md) for the data catalog.
-
-Current handoffs (24 November 2026):
-
-- [RDS-to-EMR-HDFS migration](docs/handoffs/2026-11-24-rds-to-emr-hdfs-migration.md): immediate pipeline task, constraints and validation checklist (English first, followed by the Chinese original).
-- [Trader operational database and simulation warehouse](docs/handoffs/2026-11-24-trader-operational-database-and-simulation-warehouse.md): proposed normalized operational model and analytical warehouse design (English).
+The simulation engine, Streamlit pages and research assistant are planned work. The available odds snapshots contain moneylines only. The simulator will label a trader-supplied spread as hypothetical. [Product proposal](docs/proposal/DraftKings%20Project%20Proposal.docx) · [Project decisions](AGENTS.md) · [Data catalog](data/metadata/README.md)
 
 ## Folder map
 
@@ -82,7 +89,12 @@ Read [data/metadata/README.md](data/metadata/README.md) first. The catalog cover
 
 ## Scripts
 
-All commands below are run from the project root. There are no folder-organizing or packaging helper scripts in the handoff.
+Run commands from the project root. The historical warehouse pipeline uses these entry points.
+
+- [stage_regular_seasons.py](scripts/stage_regular_seasons.py) extracts regular-season inputs and writes the source manifest.
+- [emr_regular_seasons.py](scripts/emr_regular_seasons.py) runs the Spark reconstruction, writes warehouse tables and checks them against the reference batch. It uses the [shared possession rules](scripts/emr_warehouse_batch.py).
+
+The following scripts support source inspection, migration and collection.
 
 | Script in `scripts/` | Purpose | External requests / writes |
 | --- | --- | --- |
@@ -136,6 +148,6 @@ Get credentials privately from the project owner. Do not put them in Python file
 
 Share code through this GitHub repository. `.gitignore` excludes local data, credentials, environments, temporary files and the local release package. Markdown handoffs in docs/handoffs/ are included in Git. `.env.example` contains variable names only.
 
-`release/draftkings-team/` is a separate local handoff package in the owner's workspace. Its `MANIFEST.csv` lists packaged files and SHA-256 hashes. It is not included in GitHub. Arrange data access privately with the owner; S3 is not required for this checkout and no S3 upload was performed as part of this publication. Metadata and checksums describe the collected snapshot, not files included in GitHub.
+`release/draftkings-team/` is a separate local handoff package in the owner's workspace. Its `MANIFEST.csv` lists packaged files and SHA-256 hashes. It is not included in GitHub. Arrange access to the private datasets and S3 warehouse with the project owner. Metadata and checksums describe the collected snapshot, not files included in GitHub.
 
 For implementation status and remaining work, use [AGENTS.md](AGENTS.md). This repository contains source code, documentation and metadata; it is not a deployed Streamlit/RAG application.

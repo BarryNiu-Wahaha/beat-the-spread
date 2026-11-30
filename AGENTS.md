@@ -11,7 +11,7 @@
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
 | 当前计划：EMR 复跑与 S3 历史仓库 | [Spark ETL 与 S3 交接](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md) | RDS 读取 → HDFS 暂存 → Spark 重建 → S3 长期保存；单场复跑、读回及扩量待实施 |
-| 当前实施：Workbench 单场 ETL | [试点交接](docs/handoffs/2026-11-28-workbench-etl-pilot.md) | 用户确认 RDS 单场运行成功，466 条事件、24 个试点回合与本地计数一致；用户报告比分 96:42，本地对照 96:82，待核对 |
+| 当前实施：Workbench 单场 ETL | [试点交接](docs/handoffs/2026-11-28-workbench-etl-pilot.md) | 整场版已在 RDS 核实：466 条事件、188 个整场回合、35 个试点回合，比分 96–82 |
 | 当前任务：历史 Warehouse 与队友 OLTP 并行建设 | [docs/handoffs/2026-11-28-parallel-historical-warehouse-and-oltp.md](docs/handoffs/2026-11-28-parallel-historical-warehouse-and-oltp.md) | 用户已确认分工；先做历史 ETL，后接 OLTP；本次仅记录 |
 | 技术参考：RDS → EMR HDFS 数据 Pipeline | [docs/handoffs/2026-11-24-rds-to-emr-hdfs-migration.md](docs/handoffs/2026-11-24-rds-to-emr-hdfs-migration.md) | 优先级已被 11 月 28 日交接替代；检查清单保留 |
 | 设计参考：Trader operational database 与 simulation warehouse | [docs/handoffs/2026-11-24-trader-operational-database-and-simulation-warehouse.md](docs/handoffs/2026-11-24-trader-operational-database-and-simulation-warehouse.md) | 顺序被新交接替代；表结构与审批仍为未决提议 |
@@ -226,6 +226,14 @@ python scripts/collect_odds_to_mongodb.py --import-file data/collected/odds_mong
 - 每次实质工作后维护本文件的日期、证据与下一步，保持一个当前目标，不靠堆叠互相冲突的历史计划记录进度。
 
 ## 12. 下一步与本次整理记录
+
+### 2026-11-29 整场回合
+
+单场 SQL 主表已切换到整场重建，35 行试点另存。最终 SQL 在隔离 MySQL 连跑两次，湖人对太阳 466 个事件生成 188 个回合（各 94），四节时钟、得分、出手、罚球与失误核对通过。已在 RDS 的 nba_sim_dw 执行，并通过独立连接读回 466 条事件、35 个试点回合、188 个整场回合；湖人 96–82 太阳。详见[整场基准](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md)。
+
+### 2026-11-29 Workbench 罚球扩展
+
+新版单场 SQL 在原 24 个防守篮板试点回合外纳入可核对的普通罚球回合。本地临时 MySQL 连跑两次均为 466 条事件、35 个回合（11 个含罚球），事件 361→366 核对为两罚后同队续攻，共 4 分。RDS 已读回 35 个试点回合；EMR 整场对照基准为 188 行。见[本次交接](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md)。
 
 ### 2026-11-28 Workbench 单场 ETL
 

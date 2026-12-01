@@ -1,15 +1,17 @@
 # Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-11-24**；最近决定与交接更新：**2026-11-29**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-11-24**；最近决定与交接更新：**2026-12-01**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
 每次读取本文件开始或恢复项目工作时，必须检查 [docs/handoffs/](docs/handoffs/) 的文件清单，并阅读与当前任务相关的最新交接文档。不能只依赖之前会话的记忆或本文件中的摘要。
 
-当前交接入口（更新于 2026-11-29；路径相对于仓库根目录）：
+当前交接入口（更新于 2026-12-01；路径相对于仓库根目录）：
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
+| 当前 RAG 本地检索 | [本地建库、查询与后续资料](docs/handoffs/2026-12-01-local-vector-index.md) | 方案 A；接续语料交接，实际建库验收见该文档 |
+| 当前 RAG 语料与切分 | [双语 handout：采集、去重、切分与核验](docs/handoffs/2026-12-01-rag-corpus-and-chunking.md) | Atlas 已逐条读回 2,100 份文档、12,762 段；早期新增批次仍在本地，仓库交接继续按原主题使用 |
 | 当前全量历史仓库 | [EMR 全量常规赛验收与 S3 读取路径](docs/handoffs/2026-11-29-full-regular-season-warehouse.md) | 60,192 场审核，12,466,438 条常规赛事件，4,820,532 个入仓回合；100 场逐行对照通过 |
 | 2026-11-29 球权冲突诊断与 EMR 复跑 | [现行 S3 批次与逐事件实例](docs/handoffs/2026-11-29-possession-boundary-cases.md) | 同批 100 场，43 场完整、55 场部分保留、2 场比分异常隔离；S3 读回 18,325 个回合 |
 | 历史试点与运行方式 | [Spark ETL 与 S3 交接](docs/handoffs/2026-11-29-emr-spark-s3-warehouse.md) | 单场及 100 场试点记录；现行全量读取入口见上方全量交接 |
@@ -294,3 +296,25 @@ RDS 源数据已在 EMR 暂存 HDFS。修复 driver 的 SQL 文件路径后，�
 
 - 将两份交接说明统一放在 `docs/handoffs/`，按日期和主题命名；更新 README 与本文件的入口，正文保留创建时间。
 - 按用户要求在 `2026-11-24-rds-to-emr-hdfs-migration.md` 前部加入完整英文版，后部保留中文原文；README 同步标注双语顺序。仅更新文档，不执行迁移或云端数据操作。用户已授权本次提交并直接推送，发布结果须以远端核对为准。
+
+### 2026-12-01 Research chatbot corpus
+
+Verified 180 official NBA injury-report PDFs (six snapshots per day, November 1-30, 2026), 1,076 pages. Local MongoDB Extended JSON and coverage ledger: `data/collected/rag_2026_11/`. The 10 news documents reuse the existing Guardian batch. Next: finish the three-year Guardian backfill and verify Atlas ingestion when GUARDIAN_API_KEY and MONGODB_URI are configured. Vector indexing follows ingestion.
+
+### 2026-12-01 Guardian historical news backfill
+
+Completed the approved 2023-11-17 to 2026-11-17 NBA-tag query locally in 37 API requests. All 37 monthly windows reconciled: 389 unique records, 388 with body text, one sports quiz with metadata only. The 388 include the original 10. MongoDB-ready corpus: `data/collected/guardian_2023-11-17_2026-11-17_body/news_articles.mongodb.jsonl`. Next: verify Atlas ingestion of the news and injury-report batches.
+
+### 2026-12-01 Historical RAG corpus, 2020-2023
+
+All 48 Guardian NBA-tag monthly windows checked, 577 distinct records, 574 with text. Local batch: `data/collected/guardian_2020-01-01_2023-12-31_body/`. NBA injury-report sample: 128 verified PDF documents across all four years from 195 sampled slots (67 HTTP 403). PDF files, searchable text and coverage ledger in `data/collected/replay_2020_2023/`. Current task is historical document collection only.
+2026-12-01 RAG chunking: 953 distinct Guardian articles and 308 official report versions produced 7,502 local chunks (5,951 news, 1,551 injury-report pages). Verified unique chunk IDs and coverage of all 1,261 documents. Input for embeddings: data/collected/rag_chunks/chunks.jsonl. Embeddings and Qdrant ingestion remain pending.
+
+2015-2019 local backfill: 834 Guardian NBA-tag records with text, 60 monthly windows. Reused existing 2020 data. NBA PDF download attempts returned HTTP 403; five separately labeled factual injury summaries reference the official sources. Combined corpus now has 2100 documents including summaries and 12762 chunks.
+2026-12-01 MongoDB preparation: data/collected/rag_mongodb/ contains research_documents.jsonl (2,100 source versions) and research_chunks.jsonl (12,762 referenced chunks) in Extended JSON. Local readback confirmed unique IDs and every chunk matched its source text. Combined BSON payload 30,728,633 bytes before indexes. Atlas import and readback pending MONGODB_URI.
+
+### 2026-12-01 Earlier research sources
+
+Local collection only: data/collected/guardian_through_2014_body has all 698 pre-2015 sport/nba IDs returned, 606 with text. data/collected/guardian_sport_nba_pre_tag has 155 pre-tag sports keyword candidates with bodies, including incidental mentions. Last API response showed 440/500 daily requests remaining. data/collected/historical_injury_transactions contains a pinned public CSV and 37,665 distinct injury-list/return transaction rows (1951-12-25 to 2023-04-16); publication times unknown. These batches have not been added to the existing chunk or MongoDB exports.
+Chunking comparison: scripts/build_parent_child_chunks.py produced 41,836 local child windows (up to 80 whitespace words, 16-word overlap within each parent) from the 12,762 existing parent chunks. Readback verified unique IDs, spans, overlap, parent coverage and 2,100 version links. A/B retrieval quality is unmeasured; compare on identical labeled questions, cutoff, embedder and returned parent context budget.
+Trader relevance check: 1,787/1,787 Atlas-export Guardian articles matched the archived Guardian API source IDs, URLs and full-body hashes. Three manually reviewed retrieval cases in data/collected/rag_chunks/trader_evidence_cases.json cover conflicting attributed statements, post-cutoff edits and an off-court distractor. Source matching does not verify every reported claim.

@@ -7,3 +7,5 @@ qdrant-client
 requests
 streamlit
 tokenizers
+
+mysql-connector-python

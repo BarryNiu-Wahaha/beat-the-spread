@@ -17,7 +17,7 @@ Run from the repository root:
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m streamlit run scripts/research_dashboard.py
+python -m streamlit run scripts/RAG/research_dashboard.py
 ```
 
 Required private configuration: `OPENAI_API_KEY` for answer generation and `MONGODB_URI` for the optional complete-document expansion. Neither value is stored in Git. The dashboard also requires the ignored local corpus under `data/collected/rag_chunks/`, the local Qdrant directory under `.local/qdrant-research/`, the cached BGE-M3 model files, and `data/raw/nba.sqlite` for the player selector. A fresh GitHub clone therefore contains the application code and reproducible instructions, but not the private/local data stores.
@@ -87,8 +87,8 @@ The encoder uses the pinned Xenova INT8 ONNX conversion of BAAI/bge-m3 and its s
 Run from the repository root in the project Python environment. Model weights are cached locally. Restarting the build resumes by point ID. Close the writer before opening another process against the same local Qdrant path.
 
 ```powershell
-python scripts/research_vector_index.py build --batch-size 12
-python scripts/research_vector_index.py query "What did Kerr say about Curry's ankle before Game 2 against Houston?" --as-of 2016-04-17T17:00:00Z --type news --top 5
+python scripts/RAG/research_vector_index.py build --batch-size 12
+python scripts/RAG/research_vector_index.py query "What did Kerr say about Curry's ankle before Game 2 against Houston?" --as-of 2016-04-17T17:00:00Z --type news --top 5
 ```
 
 ## Query 如何工作 | Query path
@@ -112,9 +112,9 @@ The CPU smoke test built and reopened an isolated four-point collection, resumed
 
 ## Research & Review 页面 | Streamlit page
 
-运行 python -m streamlit run scripts/research_dashboard.py。页面提供可选球员、文档类型、关键词与语义检索、五份去重文档、日期、页码及来源链接，支持从 Atlas 展开完整版本。球员过滤当前为正文姓名匹配。语义搜索需要完整且未被其他进程占用的本地索引。生成式回答已接入，真实 API 调用待验证。Streamlit AppTest 已验证加载及 Curry ankle 关键词查询。
+运行 python -m streamlit run scripts/RAG/research_dashboard.py。页面提供可选球员、文档类型、关键词与语义检索、五份去重文档、日期、页码及来源链接，支持从 Atlas 展开完整版本。球员过滤当前为正文姓名匹配。语义搜索需要完整且未被其他进程占用的本地索引。生成式回答已接入，真实 API 调用待验证。Streamlit AppTest 已验证加载及 Curry ankle 关键词查询。
 
-Run python -m streamlit run scripts/research_dashboard.py. The page offers optional player and source filters, keyword or semantic retrieval, and source citations with Atlas document expansion. Player scope currently uses textual name matching. Semantic search requires the completed local index to be available. The page supports OpenAI answers; live API verification remains pending. AppTest verified rendering and a keyword search.
+Run python -m streamlit run scripts/RAG/research_dashboard.py. The page offers optional player and source filters, keyword or semantic retrieval, and source citations with Atlas document expansion. Player scope currently uses textual name matching. Semantic search requires the completed local index to be available. The page supports OpenAI answers; live API verification remains pending. AppTest verified rendering and a keyword search.
 OpenAI integration added to Research & Review. Set OPENAI_API_KEY in the process or Windows user environment; OPENAI_MODEL is optional, default gpt-4.1-mini and editable in the sidebar. After retrieval, Generate answer with OpenAI sends the question and five cited passages to Responses API (store=False, timeout=60, no automatic retries). Rendering and SDK compatibility verified offline; live API answer remains unverified.
 2026-12-01 19:33 update: 9,432/12,762 points (73.9%) confirmed; Python PID 30304 active. Streamlit now shows a read-only SQLite count in a progress fragment refreshing every 10 seconds. AppTest confirmed the progress element renders. The displayed count measures persisted points; it does not establish process liveness or query quality.
 UI update: removed the vector progress fragment and its 10-second polling at user request. Streamlit AppTest verified page rendering with zero progress bars.

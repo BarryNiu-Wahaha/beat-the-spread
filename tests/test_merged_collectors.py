@@ -14,8 +14,8 @@ from unittest.mock import MagicMock, patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ODDS = ROOT / 'scripts/collect_odds_to_mongodb.py'
-GUARDIAN = ROOT / 'scripts/collect_guardian_to_mongodb.py'
+ODDS = ROOT / 'scripts/data_ingestion/collect_odds_to_mongodb.py'
+GUARDIAN = ROOT / 'scripts/data_ingestion/collect_guardian_to_mongodb.py'
 
 
 def load_script(path):

@@ -39,9 +39,9 @@ secrets.json
 *.db
 *.db-*
 *.sql
-!/scripts/explore_nba_source.sql
-!/scripts/build_nba_warehouse.sql
-!/scripts/emr_possessions.sql
+!/scripts/data_ingestion/explore_nba_source.sql
+!/scripts/warehouse/build_mysql_pilot_warehouse.sql
+!/scripts/warehouse/pilot_possession_query.sql
 *.zip
 ~$*
 /Project_Next_Steps.docx

@@ -16,4 +16,4 @@ RDS 比赛表覆盖 70 个常规赛赛季，其中 26 个赛季有目标比赛�
 
 验收时 Spark 从 S3 读回并核对目标比赛、逐赛季事件数、逐场回合数；对 100 场基准的全部审核行和 18,325 个回合做双向逐行多重集比较，结果相同。另从 S3 下载审核表，与源快照独立比对全部 60,192 个比赛 ID、赛季及逐场事件数。100 场对照目录继续保留。
 
-提取入口是 [stage_regular_seasons.py](../../scripts/stage_regular_seasons.py)，计算入口是 [emr_regular_seasons.py](../../scripts/emr_regular_seasons.py)，复用 [batch_v3 回合规则](../../scripts/emr_warehouse_batch.py)。作业与输入快照分别保存在同一 bucket 的 `nba-sim/jobs/regular-20261129-mx2nzjyg/` 和 `nba-sim/input/regular-20261129-mx2nzjyg/`。下一阶段为从现行全量回合表构建 simulator 的条件抽样分布。
+提取入口是 [extract_regular_season_data.py](../../scripts/warehouse/extract_regular_season_data.py)，计算入口是 [run_emr_regular_season_warehouse.py](../../scripts/warehouse/run_emr_regular_season_warehouse.py)，复用 [batch_v3 回合规则](../../scripts/warehouse/possession_reconstruction.py)。作业与输入快照分别保存在同一 bucket 的 `nba-sim/jobs/regular-20261129-mx2nzjyg/` 和 `nba-sim/input/regular-20261129-mx2nzjyg/`。下一阶段为从现行全量回合表构建 simulator 的条件抽样分布。

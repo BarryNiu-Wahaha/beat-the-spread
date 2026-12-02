@@ -36,7 +36,10 @@ The simulation engine, Streamlit pages and research assistant are planned work. 
 README.md               Setup and working rules
 requirements.txt        Python packages used by the current scripts
 .env.example            Variable names only; no credentials
-scripts/                Actual collection, import and data-processing scripts
+scripts/                Runnable project code grouped by responsibility
+  data_ingestion/       Source inspection, collection and database loading
+  warehouse/            MySQL/Spark warehouse extraction and reconstruction
+  RAG/                  Chunking, vector indexing and Research & Review UI
 data/
   raw/                  Original NBA SQLite (and downloaded PDFs when available)
   staging/              Captured injury-report text and early news summaries
@@ -71,7 +74,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-python scripts/look_at_nba_sqlite.py
+python scripts/data_ingestion/look_at_nba_sqlite.py
 ```
 
 `look_at_nba_sqlite.py` opens the original SQLite read-only and prints its tables, schemas and counts. It does not connect to RDS. The local data can be explored without credentials. These dependencies are not a lockfile; use the team's agreed environment for reproducible work.
@@ -91,12 +94,12 @@ Read [data/metadata/README.md](data/metadata/README.md) first. The catalog cover
 
 Run commands from the project root. The historical warehouse pipeline uses these entry points.
 
-- [stage_regular_seasons.py](scripts/stage_regular_seasons.py) extracts regular-season inputs and writes the source manifest.
-- [emr_regular_seasons.py](scripts/emr_regular_seasons.py) runs the Spark reconstruction, writes warehouse tables and checks them against the reference batch. It uses the [shared possession rules](scripts/emr_warehouse_batch.py).
+- [extract_regular_season_data.py](scripts/warehouse/extract_regular_season_data.py) extracts regular-season inputs and writes the source manifest.
+- [run_emr_regular_season_warehouse.py](scripts/warehouse/run_emr_regular_season_warehouse.py) runs the Spark reconstruction, writes warehouse tables and checks them against the reference batch. It uses the [shared possession rules](scripts/warehouse/possession_reconstruction.py).
 
 The following scripts support source inspection, migration and collection.
 
-| Script in `scripts/` | Purpose | External requests / writes |
+| Script in `scripts/data_ingestion/` | Purpose | External requests / writes |
 | --- | --- | --- |
 | `look_at_nba_sqlite.py` | Inspect historical SQLite tables and counts | Read-only local SQLite |
 | `build_injury_news_sample.py` | Build injury CSVs, mappings and source metadata from saved text | Offline; overwrites the existing derived injury sample |
@@ -109,8 +112,8 @@ The following scripts support source inspection, migration and collection.
 Safe offline previews:
 
 ```powershell
-python scripts/collect_guardian_to_mongodb.py --backfill --plan
-python scripts/collect_odds_to_mongodb.py --import-file data/collected/odds_mongodb_20261118T021208Z_ccbe3ddf/odds_raw.json --dry-run
+python scripts/data_ingestion/collect_guardian_to_mongodb.py --backfill --plan
+python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/collected/odds_mongodb_20261118T021208Z_ccbe3ddf/odds_raw.json --dry-run
 ```
 
 Each collector is now self-contained. The former standalone odds importer and Guardian local collector have been merged into these two files and removed.
@@ -119,19 +122,19 @@ When collection/import is intended, use the appropriate mode:
 
 ```powershell
 # One new odds snapshot -> local backup + Atlas
-python scripts/collect_odds_to_mongodb.py
+python scripts/data_ingestion/collect_odds_to_mongodb.py
 
 # Saved odds -> Atlas; no new Odds API request
-python scripts/collect_odds_to_mongodb.py --import-file data/collected/odds_mongodb_20261118T021208Z_ccbe3ddf/odds_raw.json
+python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/collected/odds_mongodb_20261118T021208Z_ccbe3ddf/odds_raw.json
 
 # One Guardian page (default: 10 articles with bodies) -> local backup + Atlas
-python scripts/collect_guardian_to_mongodb.py
+python scripts/data_ingestion/collect_guardian_to_mongodb.py
 
 # Saved Guardian MongoDB batch -> Atlas; no new Guardian request
-python scripts/collect_guardian_to_mongodb.py --resume data/collected/guardian_mongodb_20261118T025946Z_e999017a
+python scripts/data_ingestion/collect_guardian_to_mongodb.py --resume data/collected/guardian_mongodb_20261118T025946Z_e999017a
 
 # Explicit local backfill with a one-request budget; does not write Atlas
-python scripts/collect_guardian_to_mongodb.py --backfill --include-body --max-requests 1
+python scripts/data_ingestion/collect_guardian_to_mongodb.py --backfill --include-body --max-requests 1
 ```
 
 Backfill retains the 2023-11-17 through 2026-11-17 date range and defaults to at most 100 requests per run unless overridden. Repeating the same backfill command reuses saved pages. `--resume` accepts a single-page MongoDB batch, not the monthly backfill directory.

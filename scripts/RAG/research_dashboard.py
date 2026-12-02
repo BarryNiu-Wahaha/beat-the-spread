@@ -1,4 +1,4 @@
-"""Research & Review. Run with: streamlit run scripts/research_dashboard.py"""
+"""Research & Review. Run with: streamlit run scripts/RAG/research_dashboard.py"""
 from contextlib import closing
 import hashlib
 import json

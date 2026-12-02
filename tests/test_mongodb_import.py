@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/collect_odds_to_mongodb.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/data_ingestion/collect_odds_to_mongodb.py'
 
 
 class MongoImportTests(unittest.TestCase):

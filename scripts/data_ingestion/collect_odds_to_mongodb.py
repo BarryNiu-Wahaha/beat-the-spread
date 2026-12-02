@@ -1,9 +1,9 @@
 """Collect one NBA odds snapshot into MongoDB, or import a saved snapshot.
 
-Collect once: python scripts/collect_odds_to_mongodb.py
-Preview saved JSON: python scripts/collect_odds_to_mongodb.py --import-file FILE --dry-run
-Import saved JSON: python scripts/collect_odds_to_mongodb.py --import-file FILE
-Check Atlas only: python scripts/collect_odds_to_mongodb.py --check-connection
+Collect once: python scripts/data_ingestion/collect_odds_to_mongodb.py
+Preview saved JSON: python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file FILE --dry-run
+Import saved JSON: python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file FILE
+Check Atlas only: python scripts/data_ingestion/collect_odds_to_mongodb.py --check-connection
 
 Use MONGODB_URI and ODDS_API_KEY environment variables or hidden prompts.
 Saved-file imports never request Odds or need an Odds API key. No scheduler,
@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 from uuid import uuid4
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ENDPOINT = 'https://api.the-odds-api.com/v4/sports/basketball_nba/odds'
 QUOTA_HEADERS = {'credits_last': 'x-requests-last', 'credits_used': 'x-requests-used',
                  'credits_remaining': 'x-requests-remaining'}

@@ -19,7 +19,7 @@
 
 ### 已准备的 EMR 单场作业（2026-11-29）
 
-入口为 [PySpark 作业](../../scripts/emr_warehouse_pilot.py)和[回合 SQL](../../scripts/emr_possessions.sql)。本地 Spark 3.5.8 从这场 SQLite 原始比赛记录生成 30 支球队、1 场比赛、1 个日期、188 个回合；将回合按节次与起始事件排序，全部列的 SHA-256 与 RDS 整场表相同。Windows 缺少 Hadoop 的 winutils，本地验证使用内存输入；HDFS 中转、从 EMR 直连 RDS、S3 Parquet 写入和读回仍需集群实测。
+入口为 [PySpark 作业](../../scripts/warehouse/run_emr_pilot_warehouse.py)和[回合 SQL](../../scripts/warehouse/pilot_possession_query.sql)。本地 Spark 3.5.8 从这场 SQLite 原始比赛记录生成 30 支球队、1 场比赛、1 个日期、188 个回合；将回合按节次与起始事件排序，全部列的 SHA-256 与 RDS 整场表相同。Windows 缺少 Hadoop 的 winutils，本地验证使用内存输入；HDFS 中转、从 EMR 直连 RDS、S3 Parquet 写入和读回仍需集群实测。
 
 学校账户在 us-east-1 可访问已有 bucket `draftkings-datalake`。作业发布目录为 `s3://draftkings-datalake/nba-sim/jobs/8c53208c7fa97c87/`。已用学生身份上传 Python、SQL、MySQL Connector/J 8.4.0 和含三个 AWS us-east-1 公开 RDS CA 的 PKCS12 文件，并核对每个对象的 SHA-256。RDS 实例 `draftkings-raw` 可用，VPC 为 `vpc-07573272d8a791344`，MySQL 端口为 3306。集群实例角色需能读作业前缀、读写试点结果前缀，并能通过网络及数据库认证。当前学生身份缺少枚举 Secrets Manager 的权限；如已有可用 secret，只需指定名称。
 
@@ -32,8 +32,8 @@ aws s3 cp s3://draftkings-datalake/nba-sim/jobs/8c53208c7fa97c87/ . --recursive
 spark-submit --master yarn --deploy-mode client \
   --conf spark.sql.shuffle.partitions=4 \
   --jars mysql-connector-j-8.4.0.jar \
-  --files emr_possessions.sql,rds-us-east-1.p12 \
-  emr_warehouse_pilot.py --db-host "${RDS_HOST:?set RDS_HOST}" --db-user "${DB_USER:?set DB_USER}" \
+  --files pilot_possession_query.sql,rds-us-east-1.p12 \
+  run_emr_pilot_warehouse.py --db-host "${RDS_HOST:?set RDS_HOST}" --db-user "${DB_USER:?set DB_USER}" \
   --truststore ./rds-us-east-1.p12 --work hdfs:///user/hadoop/nba-pilot \
   --output s3://draftkings-datalake/nba-sim/warehouse/pilot
 ```

@@ -12,7 +12,7 @@ import numpy as np
 from qdrant_client import QdrantClient, models
 from tokenizers import Tokenizer
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "data/collected/rag_chunks/chunks.jsonl"
 MODEL = ROOT / ".local/bge-m3-int8"
 DATABASE = ROOT / ".local/qdrant-research"

@@ -2,7 +2,7 @@ from pathlib import Path
 import sqlite3
 import pandas as pd
 
-sqlite_conn = sqlite3.connect((Path(__file__).resolve().parents[1] / "data/raw/nba.sqlite").as_uri() + "?mode=ro", uri=True)
+sqlite_conn = sqlite3.connect((Path(__file__).resolve().parents[2] / "data/raw/nba.sqlite").as_uri() + "?mode=ro", uri=True)
 
 tables = pd.read_sql_query("""
     SELECT name

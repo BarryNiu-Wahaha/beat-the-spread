@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from pyspark import StorageLevel
 from pyspark.sql import SparkSession, functions as F
-import emr_warehouse_batch as rules
+import possession_reconstruction as rules
 
 
 def main():

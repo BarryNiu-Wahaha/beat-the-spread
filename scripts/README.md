@@ -25,6 +25,9 @@ Historical warehouse extraction, reconstruction, and validation.
 - `run_emr_regular_season_warehouse.py`: build and verify the full regular-season warehouse on EMR.
 - `run_emr_pilot_warehouse.py`: build and verify the single-game EMR pilot.
 - `pilot_possession_query.sql`: Spark SQL used by the single-game pilot.
+- `prepare_game_monitor.py`: read the pinned S3 batch once, validate the single replay game, and prepare local historical samples and baseline forecasts.
+- `game_simulation.py`: SimPy mock feed and conditional Monte Carlo remaining-game engine.
+- `game_dashboard.py`: one Streamlit app with Game Monitoring, What-if Simulator, and retrospective Research & Review navigation. Run `python -m streamlit run scripts/warehouse/game_dashboard.py` after preparation.
 
 ## `RAG/`
 

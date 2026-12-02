@@ -6,4 +6,6 @@ pymongo
 qdrant-client
 requests
 streamlit
+simpy
+pyarrow
 tokenizers

@@ -1,8 +1,30 @@
 # DraftKings NBA Game Monitoring & What-if Simulation Platform
 
-This project helps sportsbook traders explore how a change in offensive assumptions could affect an NBA game. The first release will replay historical games. At a confirmed possession start, a trader will be able to select a team, adjust its three-point attempt frequency, two-point attempt frequency, turnover rate, pace or free-throw frequency, and compare the scenario with the baseline. Both forecasts will show the final margin, total points, win probability and probability of covering a specified spread.
+This project helps sportsbook traders explore how a change in offensive assumptions could affect an NBA game. The current demonstration replays one historical game. At a confirmed possession start, a trader can select a team, adjust its three-point attempt frequency, two-point attempt frequency, turnover rate, pace or free-throw frequency, and compare the scenario with the baseline. Both forecasts show final margin, total points, win probability and probability of covering a hypothetical spread.
 
-## Recent progress · 29 November 2026
+## Single-game dashboard · 2 December 2026
+
+The Game Monitoring and What-if Simulator pages now replay one verified S3 warehouse game: **San Antonio at Dallas, 9 April 2023** (`0022201224`). Its 223 ordered possessions reproduce the recorded final, **Spurs 138–Mavericks 117**. SimPy releases possessions as a mock API feed. Auto-play defaults to 1× recorded game-clock time: an 18-second possession arrives after 18 wall-clock seconds, with a countdown during the possession. Timeouts and period breaks are excluded as requested; the four quarters therefore play in 48 minutes. The monitor reads a cached experimental baseline at each confirmed possession start; the simulator runs 1,000 baseline and 1,000 adjusted remaining-game paths on request and charts their final margin and total distributions.
+
+The first game candidate had a malformed event/clock boundary despite an `accepted` audit, so the demo uses the next recent game that also passes strict order and score checks. The preparation script reads the pinned S3 batch once. It excludes games on or after the replay date, filters invalid historical possession rows, and retains a reproducible 100,000-row reservoir from 1,826,131 eligible prior possessions. The ignored local cache is under `.local/game-monitor/`; the dashboard does not query S3 or launch EMR on each click. The baseline and weight effects are **experimental and uncalibrated**. This is a historical replay, not a live game API or production trading system. [Dashboard handoff](docs/handoffs/2026-12-02-game-monitor-simpy.md)
+
+Each historical game receives a pregame demonstration weight: a three-year recency half-life (with a 0.1 floor), multiplied by 1.5 for each team shared with the replay game. Every possession from that historical game carries the same base weight. Conditional state selection and the trader's five controls then refine the draw; both baseline and adjusted runs use the same base weights. This rule is a transparent heuristic, pending date-split backtesting and calibration.
+
+**Current target gap:** The user has specified 10,000 full remaining-game simulations and a final-outcome distribution after every confirmed possession, using the full eligible pregame history. The current monitor displays 250-path baselines precomputed from a 100,000-possession reservoir; it does not meet that target. The full raw play-by-play data was processed by Spark to build the S3 warehouse, but it is not scanned on each dashboard update. See the [latest handoff](docs/handoffs/2026-12-02-game-monitor-simpy.md).
+
+Prepare and run from the repository root, using the existing school AWS profile (refresh SSO first if needed):
+
+```powershell
+aws sso login --profile 699092321599_msba-699092321599-student-role
+python scripts/warehouse/prepare_game_monitor.py --aws-profile 699092321599_msba-699092321599-student-role
+python -m streamlit run scripts/warehouse/game_dashboard.py
+```
+
+The third navigation entry opens the existing Research & Review page, labeled retrospective because its current search can return documents published after this replay. A hypothetical home spread defaults to `-6.5`; no historical market spread is claimed. Adjustments remain in the browser session pending the team's operational database integration.
+
+**Verification (2 December):** The S3 preparation completed with 223 baselines on model `simpy_empirical_v2`; real-cache replay and Streamlit scenario comparison passed. The final full offline suite passed 47 tests, including 1× playback and pause/resume behavior. A real-cache page check confirmed that playback advanced the clock while holding the first possession until its 18-second duration finished. The dashboard rejects incomplete or mismatched baseline caches. [Evidence and remaining limits](docs/handoffs/2026-12-02-game-monitor-simpy.md)
+
+## Historical warehouse · 29 November 2026
 
 The historical possession warehouse is available in S3. The team extracted 12,466,438 regular-season play-by-play events from RDS MySQL. Spark on Amazon EMR used HDFS for staging, reconstructed possessions by game and wrote season-partitioned Parquet to S3. The resulting `fact_possession/` table contains **4,820,532 possessions**. The [warehouse handoff](docs/handoffs/2026-11-29-full-regular-season-warehouse.md) gives the S3 path and table names.
 
@@ -16,19 +38,19 @@ The historical possession warehouse is available in S3. The team extracted 12,46
 
 Play-by-play covers 26 seasons from 1996–97 through 2022–23, with 2012–13 missing and gaps within seasons. The S3 readback matched every game audit row and all 18,325 possessions in the 100-game reference batch. For a specific game, use `game_audit/` to check coverage and `excluded_segments/` to locate gaps. [Possession rule examples and validation](docs/handoffs/2026-11-29-possession-boundary-cases.md)
 
-## What we are building next
+## Next development work
 
-The next step is to group retained possessions by the game state known at the start of each possession and build the baseline sampling distributions. The planned Monte Carlo engine will sample points and elapsed game time together, update the score, clock and possession, and repeat through the end of the game. Trader adjustments will change the sampling weights for the selected team while the scenario is active.
+The single-game demonstration now uses conditional empirical sampling and paired points/duration/features. Next, backtest and calibrate the baseline with date-separated games; then connect saved trader scenarios and reviews to the operational databases. The mock feed still needs a real event source and measured latency before it can monitor a live game.
 
 In parallel, a teammate is building the Trader operational database for scenario versions, effective periods, withdrawals and simulation runs. Once available, those records will feed the analytical warehouse alongside the historical game data. [Team responsibilities and integration plan](docs/handoffs/2026-11-28-parallel-historical-warehouse-and-oltp.md)
 
-| Planned Streamlit page | What the trader will do |
+| Streamlit page | Current scope |
 | --- | --- |
 | Game Monitoring | Follow the replay score, clock, possession and baseline forecast, then open a scenario at the selected point. |
-| What-if Simulator | Adjust the five controls, compare outcomes with the baseline, and save or withdraw an adjustment. |
-| Research & Review | Retrieve cited evidence with RAG and review the rationale and results of earlier adjustments. |
+| What-if Simulator | Adjust five controls and compare outcomes with the baseline; persistent save/withdraw waits for OLTP. |
+| Research & Review | Retrieve cited evidence with RAG; currently marked retrospective for the 2023 replay. |
 
-The simulation engine, Streamlit pages and research assistant are planned work. The available odds snapshots contain moneylines only. The simulator will label a trader-supplied spread as hypothetical. [Product proposal](docs/proposal/DraftKings%20Project%20Proposal.docx) · [Project decisions](AGENTS.md) · [Data catalog](data/metadata/README.md)
+The Game Monitoring and What-if pages are implemented for one replay game; persistent trader adjustments are still planned. The Research & Review page is available but retrospective for this replay. The available odds snapshots contain moneylines only, so the simulator labels its spread as hypothetical. [Product proposal](docs/proposal/DraftKings%20Project%20Proposal.docx) · [Project decisions](AGENTS.md) · [Data catalog](data/metadata/README.md)
 
 ## Folder map
 
@@ -61,8 +83,8 @@ Data batch names and paths are preserved so source links and resume commands con
 Clone the source repository and run commands from its root:
 
 ```powershell
-git clone https://github.com/BarryNiu-Wahaha/nba-sportsbook-market-intelligence.git
-cd nba-sportsbook-market-intelligence
+git clone https://github.com/BarryNiu-Wahaha/beat-the-spread.git
+cd beat-the-spread
 ```
 
 GitHub includes code, documentation, tests and `data/metadata/`. Raw datasets, collected responses, credentials and `release/` are excluded. Obtain data privately from the project owner and restore the documented paths before running scripts that read local data. GitHub does not host the 2.35 GB NBA SQLite database.

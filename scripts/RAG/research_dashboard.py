@@ -12,7 +12,10 @@ from pymongo import MongoClient
 from openai import AuthenticationError, PermissionDeniedError, RateLimitError
 from qdrant_client import QdrantClient, models
 
-from research_vector_index import CORPUS, DATABASE, REVISION, ROOT, encoder
+try:
+    from .research_vector_index import CORPUS, DATABASE, REVISION, ROOT, encoder
+except ImportError:
+    from research_vector_index import CORPUS, DATABASE, REVISION, ROOT, encoder
 
 LLM_MODEL = "gpt-6-luna"
 
@@ -159,8 +162,9 @@ def answer_question(question, hits):
         raise ValueError("The model returned no answer. Try again or choose another model.")
     return response.output_text
 
-def main():
-    st.set_page_config(page_title="Research & Review", page_icon="🏀", layout="wide")
+def main(embedded=False):
+    if not embedded:
+        st.set_page_config(page_title="Research & Review", page_icon="🏀", layout="wide")
     st.title("Research & Review")
     st.write("Find player and team background, injury reports, and the original evidence.")
     if not CORPUS.exists():

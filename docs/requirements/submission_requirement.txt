@@ -1,0 +1,69 @@
+project report, code, and data
+Due Friday by 11:59pm Points 10 Submitting a file upload
+Please remember to submit the following components:
+
+Project report (see details below) - 5% of your total grade
+Project data wrangling and code (please make sure you document the code) - 5% of your total grade
+1. Project Code and Data
+
+Submission Requirements (no size or page limit):
+
+Submit all code files and data via a link to a ZIP file on OneDrive/GoogleDrive. (NOTE: you can submit the whole project data and code as a GitHub repo as well - recommended)
+
+All code must run correctly, with clear setup and execution instructions (e.g., loading data into MySQL/NoSQL databases, file path adjustments, starting Streamlit, and any required configuration) included as comments at the beginning of the files or in a README file.
+
+Data should be well-organized and representative of the project goals.
+
+Include the code used to create/populate the operational databases, process large-scale data, perform ETL/ELT, create/populate the data warehouse, generate embeddings/vector data, and support the Streamlit application.
+
+Include instructions or configuration files needed to run or deploy the project on AWS. Do not include private passwords, API keys, or other credentials.
+
+Rubric for code and data (5%):
+
+Backend database systems design (25%): queries and code to generate and populate the required backend databases and tables, including RDBMS, NoSQL, and HDFS/big-data storage where applicable.
+
+Data processing and ETL/ELT (20%): code demonstrating data wrangling, integration, and scalable processing using appropriate technologies such as Hadoop/HDFS and/or Spark.
+
+Data warehouse and analytics (25%): queries and code to perform ETL/ELT tasks and generate a data warehouse using a Star or Snowflake schema. Include queries used for decision-making and analytics.
+
+Application and RAG implementation (20%): code supporting the Streamlit application, business analytics/visualizations, embeddings, vector database (e.g., ChromaDB/Qdrant), retrieval, and RAG functionality.
+
+Code Documentation (10%): clarity of comments and execution instructions. I recommend providing a README.txt or README.md file with instructions for setup, execution, and AWS deployment.
+
+2. Project Report
+
+Writeup Submission Expectations (4 double-spaced pages, with up to 4 additional pages for exhibits):
+
+Executive summary (0.5 pages): Introduce the company, business problem/application, major data sources and architecture, and the most important insights or capabilities demonstrated by the project.
+
+Data and Systems Architecture (1 page): Describe the data needs for daily operations, products/services, and decision-making. Summarize the RDBMS, NoSQL, big-data processing, and overall architecture. Briefly explain why the major technologies and database types were selected. Discuss important implementation challenges.
+
+Business Application, Analytics, and RAG (1 page): Describe the new business application, analytical capability, or decision problem. Explain the Streamlit interface, analytics/visualizations, unstructured data used for embeddings, vector database, and RAG functionality. Highlight the potential value to the company.
+
+Data Warehouse, ETL/ELT, and Insights (1.5 pages): Describe the ETL/ELT pipeline, Star/Snowflake data warehouse, and important analytical queries. Present actionable insights and explain their value to the organization. Briefly discuss the use of Hadoop/HDFS and/or Spark where applicable and any challenges in integrating or processing the data.
+
+Production Deployment: Briefly describe how the project was deployed on AWS and identify any important differences between the local/test environment and the production implementation. This may be included within the sections above.
+
+Exhibits (up to 4 pages): Include architecture diagrams, ER models, Star/Snowflake schemas, NoSQL data models, pipeline diagrams, Streamlit screenshots, RAG/vector database architecture, key queries, charts, and other useful visuals.
+
+NOTE: The page length for each section is a suggestion and not a requirement. Please ensure that you cover most of the suggested content.
+
+Rubric for project report (5%):
+
+Systems and Application Design (40%): Completeness and clarity in presenting the RDBMS, NoSQL, big-data processing, data warehouse, Streamlit application, RAG capability, and AWS architecture.
+
+Insights and Impact (25%): Depth of analytics and insights, alignment with the business problem/application, and potential value to the organization.
+
+Technical Integration and Implementation (15%): Clarity in explaining how the data sources, ETL/ELT pipeline, warehouse, analytics, and RAG components work together.
+
+Writing and Clarity (10%): Professional tone, grammar, and logical flow.
+
+Exhibits (10%): Quality and relevance of supporting visuals.
+
+ 
+
+IMPORTANT: Although this is a group project, each team member is expected to understand the complete project architecture and all major components. Individual team members may be asked to explain, demonstrate, or modify any part of the databases, ETL/ELT pipeline, data warehouse, Streamlit application, RAG system, or AWS deployment. Individual grades may differ based on contribution and demonstrated understanding.
+
+ 
+
+Late penalty: 50% for every 12 hours after the deadline.

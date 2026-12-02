@@ -186,13 +186,13 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| `scripts/look_at_nba_sqlite.py` | 查看本地 SQLite 结构和行数。 |
-| `scripts/migrate_sqlite_to_rds.py` | 已完成迁移的保留脚本；创建目标库并复制数据，不是日常开发起点。 |
-| `scripts/collect_odds_to_mongodb.py` | 单次采集；支持 `--import-file` 补传、`--dry-run` 预览和 `--check-connection`。 |
-| `scripts/collect_guardian_to_mongodb.py` | 单页 Atlas 入库、`--resume` 补传和 `--backfill` 本地历史回填；`--backfill --plan` 查看计划。 |
-| `scripts/build_injury_news_sample.py` | 从已有文本离线生成伤病样本与映射。 |
-| `scripts/download_injury_pdfs.py` | 已发现三份 PDF 的下载队列，不是三年历史采集器。 |
-| `scripts/collect_odds_sample.ps1` | 早期单次赔率采集与 CSV 导出。 |
+| `scripts/data_ingestion/look_at_nba_sqlite.py` | 查看本地 SQLite 结构和行数。 |
+| `scripts/data_ingestion/migrate_sqlite_to_rds.py` | 已完成迁移的保留脚本；创建目标库并复制数据，不是日常开发起点。 |
+| `scripts/data_ingestion/collect_odds_to_mongodb.py` | 单次采集；支持 `--import-file` 补传、`--dry-run` 预览和 `--check-connection`。 |
+| `scripts/data_ingestion/collect_guardian_to_mongodb.py` | 单页 Atlas 入库、`--resume` 补传和 `--backfill` 本地历史回填；`--backfill --plan` 查看计划。 |
+| `scripts/data_ingestion/build_injury_news_sample.py` | 从已有文本离线生成伤病样本与映射。 |
+| `scripts/data_ingestion/download_injury_pdfs.py` | 已发现三份 PDF 的下载队列，不是三年历史采集器。 |
+| `scripts/data_ingestion/collect_odds_sample.ps1` | 早期单次赔率采集与 CSV 导出。 |
 | `data/raw/`、`data/staging/`、`data/collected/` | 原始数据、提取文本与带时间的响应/日志。 |
 | `data/metadata/`、`tests/`、`docs/` | 数据目录与字典、离线测试、课程要求/当前 Word proposal/历史计划。 |
 
@@ -202,14 +202,14 @@
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 python -m compileall scripts
-python scripts/look_at_nba_sqlite.py
+python scripts/data_ingestion/look_at_nba_sqlite.py
 ```
 
 安全的离线预览：
 
 ```powershell
-python scripts/collect_guardian_to_mongodb.py --backfill --plan
-python scripts/collect_odds_to_mongodb.py --import-file data/collected/odds_mongodb_20261118T021208Z_ccbe3ddf/odds_raw.json --dry-run
+python scripts/data_ingestion/collect_guardian_to_mongodb.py --backfill --plan
+python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/collected/odds_mongodb_20261118T021208Z_ccbe3ddf/odds_raw.json --dry-run
 ```
 
 `--check-connection` 会连接 Atlas，并可能创建索引；普通采集命令会请求 API/写云端；`--resume` 会补传文档。不要把这些命令当作无副作用的测试。失败后优先复用已有 JSON，保留失败日志，以后续成功记录判断历史进度。
@@ -228,6 +228,11 @@ python scripts/collect_odds_to_mongodb.py --import-file data/collected/odds_mong
 - 每次实质工作后维护本文件的日期、证据与下一步，保持一个当前目标，不靠堆叠互相冲突的历史计划记录进度。
 
 ## 12. 下一步与本次整理记录
+
+### 2026-12-02 scripts 目录与命名整理
+
+- 可执行代码按职责统一放入 `scripts/data_ingestion/`、`scripts/warehouse/` 和 `scripts/RAG/`；warehouse 文件采用动作、对象与运行范围明确的名称。
+- README、测试、当前 handoff、脚本内部运行示例和 `.gitignore` 同步使用新路径；本次只整理结构与引用，不改变 ETL、回合重建、RAG 或采集行为。
 
 ### 2026-11-29 EMR 跨赛季 100 场
 
@@ -251,7 +256,7 @@ RDS 源数据已在 EMR 暂存 HDFS。修复 driver 的 SQL 文件路径后，�
 
 ### 2026-11-28 Workbench 单场 ETL
 
-[Workbench ETL](scripts/build_nba_warehouse.sql) 默认加载常规赛 0029600012。用户确认已在 RDS 上成功运行，报告比分 96:42、466 条事件、24 个试点回合。本地独立 MySQL 对同一场连续运行两次，计数相同，终场主客比分为 96:82；本地另核对第一节事件 4→6 为 16 秒、0 分、1 次三分出手。下一步按试点交接只读核对 RDS 比赛 ID 与终场比分，再扩展回合规则并验证小批比赛覆盖率。
+[Workbench ETL](scripts/warehouse/build_mysql_pilot_warehouse.sql) 默认加载常规赛 0029600012。用户确认已在 RDS 上成功运行，报告比分 96:42、466 条事件、24 个试点回合。本地独立 MySQL 对同一场连续运行两次，计数相同，终场主客比分为 96:82；本地另核对第一节事件 4→6 为 16 秒、0 分、1 次三分出手。下一步按试点交接只读核对 RDS 比赛 ID 与终场比分，再扩展回合规则并验证小批比赛覆盖率。
 
 ### 2026-11-28 并行分工交接
 
@@ -289,7 +294,7 @@ RDS 源数据已在 EMR 暂存 HDFS。修复 driver 的 SQL 文件路径后，�
 - 本地历史成功日志仍记录赔率 14 场、新闻 10 篇且均有正文并曾验证入库；伤病 CSV 重新计数为 124 条记录、67 条球队提交状态、25 个比赛映射、1 个状态变化。未请求外部 API、连接云端或重新迁移。
 - 检查开始时 Word proposal 已有未提交修改，保留原样；最近本地 commit 为 `ba17c87`（2026-11-21）。本次不提交或推送，不据本地记录声称当前远端一致。
 - 当次核对时下一步为小批常规赛回合重建；同日后续用户将优先级调整为先建设 RDS-to-HDFS Pipeline（见本文件顶部及迁移交接 note）。最终产品仍沿用三个页面与五项 Trader 调整。
-- 新增 `scripts/explore_nba_source.sql`：供用户在 RDS MySQL 原始历史库中逐段只读探索表结构、规模、球队、比赛与单场事件。数据库名由用户选择，未假定实际迁移库名；全量事件统计默认注释，并提示迁移未复制索引。`.gitignore` 仅为该 SQL 源文件增加例外。
+- 新增 `scripts/data_ingestion/explore_nba_source.sql`：供用户在 RDS MySQL 原始历史库中逐段只读探索表结构、规模、球队、比赛与单场事件。数据库名由用户选择，未假定实际迁移库名；全量事件统计默认注释，并提示迁移未复制索引。`.gitignore` 仅为该 SQL 源文件增加例外。
 - 13 条数据查询通过本地只读 SQLite 查询计划核对表/列引用；MySQL 专属 metadata 查询未运行，未连接 RDS，不将该检查描述为 MySQL 实测通过。原有 Word 修改保留。
 
 ### 2026-11-24 文档目录与双语交接更新
@@ -316,9 +321,9 @@ All 48 Guardian NBA-tag monthly windows checked, 577 distinct records, 574 with 
 ### 2026-12-01 Earlier research sources
 
 Local collection only: data/collected/guardian_through_2014_body has all 698 pre-2015 sport/nba IDs returned, 606 with text. data/collected/guardian_sport_nba_pre_tag has 155 pre-tag sports keyword candidates with bodies, including incidental mentions. Last API response showed 440/500 daily requests remaining. data/collected/historical_injury_transactions contains a pinned public CSV and 37,665 distinct injury-list/return transaction rows (1951-12-25 to 2023-04-16); publication times unknown. These batches have not been added to the existing chunk or MongoDB exports.
-Chunking comparison: scripts/build_parent_child_chunks.py produced 41,836 local child windows (up to 80 whitespace words, 16-word overlap within each parent) from the 12,762 existing parent chunks. Readback verified unique IDs, spans, overlap, parent coverage and 2,100 version links. A/B retrieval quality is unmeasured; compare on identical labeled questions, cutoff, embedder and returned parent context budget.
+Chunking comparison: scripts/RAG/build_parent_child_chunks.py produced 41,836 local child windows (up to 80 whitespace words, 16-word overlap within each parent) from the 12,762 existing parent chunks. Readback verified unique IDs, spans, overlap, parent coverage and 2,100 version links. A/B retrieval quality is unmeasured; compare on identical labeled questions, cutoff, embedder and returned parent context budget.
 Trader relevance check: 1,787/1,787 Atlas-export Guardian articles matched the archived Guardian API source IDs, URLs and full-body hashes. Three manually reviewed retrieval cases in data/collected/rag_chunks/trader_evidence_cases.json cover conflicting attributed statements, post-cutoff edits and an off-court distractor. Source matching does not verify every reported claim.
-Research & Review implemented in scripts/research_dashboard.py; Streamlit AppTest passed page rendering and keyword search. Current UI exposes evidence passages, optional player name matching, source type, Atlas full-document readback and semantic retrieval when the local index is available. See current local-vector-index handoff.
+Research & Review implemented in scripts/RAG/research_dashboard.py; Streamlit AppTest passed page rendering and keyword search. Current UI exposes evidence passages, optional player name matching, source type, Atlas full-document readback and semantic retrieval when the local index is available. See current local-vector-index handoff.
 Research dashboard now supports explicit OpenAI answer generation with numbered evidence citations. OPENAI_API_KEY is read privately from environment; live provider call remains to be verified. See current vector handoff.
 2026-12-01 19:33: 9,432 vectors confirmed. Research dashboard now displays persisted vector progress every 10 seconds; rendering verified with AppTest. See local-vector-index handoff.
 Research dashboard progress bar removed at user request; page rendering verified. Current UI status is recorded in the vector-index handoff.

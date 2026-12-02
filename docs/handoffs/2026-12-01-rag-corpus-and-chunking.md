@@ -23,7 +23,7 @@ The application has three pages: Game Monitoring, What-if Simulator, and Researc
 
 **新闻。** 从已验证写入 Atlas 的 10 篇样本开始，复用 Guardian 采集器按发布时间逐月查询 `sport/nba`，每页最多 50 条，显式请求 `bodyText`。保留原始 API 分页、来源 ID、标题、URL、发布时间、获取时间和正文，逐月对照分页数与唯一 ID 数。只有正文非空的记录才进入切分。这个查询覆盖 Guardian 的 NBA 标签，主题和报道密度随时间变化。
 
-**News.** Starting with ten articles previously verified in Atlas, we queried the Guardian API month by month using the NBA tag, publication date, a page size of 50 and the article body field. We saved raw response pages and normalized records with source ID, title, URL, publication and retrieval times, and body text. Monthly checks reconciled pagination and unique IDs. Only records with text entered the corpus. Coverage reflects the publisher’s tagging and editorial selection. [Collector / 采集脚本](../../scripts/collect_guardian_to_mongodb.py)
+**News.** Starting with ten articles previously verified in Atlas, we queried the Guardian API month by month using the NBA tag, publication date, a page size of 50 and the article body field. We saved raw response pages and normalized records with source ID, title, URL, publication and retrieval times, and body text. Monthly checks reconciled pagination and unique IDs. Only records with text entered the corpus. Coverage reflects the publisher’s tagging and editorial selection. [Collector / 采集脚本](../../scripts/data_ingestion/collect_guardian_to_mongodb.py)
 
 | 采集批次（按实施顺序） / Batch in collection order | 月窗口 / Monthly windows | 返回记录 / Records | 有正文 / With text |
 |---|---:|---:|---:|

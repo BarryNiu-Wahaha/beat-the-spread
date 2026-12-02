@@ -1,7 +1,7 @@
 """Copy SQLite tables and rows to a new MySQL database on an existing RDS instance.
 
 Install: python -m pip install sqlalchemy pymysql
-Run:     python scripts/migrate_sqlite_to_rds.py
+Run:     python scripts/data_ingestion/migrate_sqlite_to_rds.py
 
 Copies columns and data, not indexes, keys, defaults, views, or triggers.
 The destination database must not already exist. If a run fails, choose a
@@ -19,7 +19,7 @@ from sqlalchemy.dialects.mysql import BIGINT, DOUBLE, LONGBLOB, LONGTEXT
 from sqlalchemy.engine import URL
 
 
-SQLITE_PATH = Path(__file__).resolve().parents[1] / "data/raw/nba.sqlite"
+SQLITE_PATH = Path(__file__).resolve().parents[2] / "data/raw/nba.sqlite"
 RDS_HOST = os.environ.get("RDS_HOST", "").strip()
 RDS_USER = os.environ.get("RDS_USER", "").strip()
 BATCH_SIZE = 1000

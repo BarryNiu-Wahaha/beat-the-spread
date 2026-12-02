@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import MagicMock
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/collect_guardian_to_mongodb.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/data_ingestion/collect_guardian_to_mongodb.py'
 
 
 def payload():

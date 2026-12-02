@@ -118,11 +118,13 @@ def main():
     args = parser.parse_args()
     spark = SparkSession.builder.appName("NBA possession warehouse pilot").getOrCreate()
     try:
-        sql_file = Path(__file__).resolve().with_name("emr_possessions.sql")
+        sql_file = Path(__file__).resolve().with_name("pilot_possession_query.sql")
         if not sql_file.is_file():
             sql_file = Path(SparkFiles.get(sql_file.name))
         if not sql_file.is_file():
-            raise FileNotFoundError("Place emr_possessions.sql alongside the driver or distribute it via --files")
+            raise FileNotFoundError(
+                "Place pilot_possession_query.sql alongside the driver or distribute it via --files"
+            )
         run = uuid4().hex
         work = f"{args.work.rstrip('/')}/{run}"
         output = f"{args.output.rstrip('/')}/{run}"

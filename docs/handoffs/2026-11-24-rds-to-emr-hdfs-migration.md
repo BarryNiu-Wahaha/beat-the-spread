@@ -45,7 +45,7 @@ Do not develop the Monte Carlo simulator, Streamlit dashboard, Star/Snowflake wa
 | Source data | Local read-only SQLite check on 2026-11-24: 16 tables, 2,349,588,480 bytes; play_by_play has 13,592,899 rows | Current RDS row counts and schemas |
 | RDS | User previously confirmed the SQLite-to-RDS migration; migration script retained | Current connectivity, permissions, indexes, server version, and load |
 | Type mapping | Existing migration maps TEXT to LONGTEXT and does not copy indexes or keys | Whether cloud schemas or indexes have since changed |
-| Exploration SQL | scripts/explore_nba_source.sql exists; 13 data queries previously passed local schema/query-plan checks | MySQL execution/performance and Spark SQL adaptation |
+| Exploration SQL | scripts/data_ingestion/explore_nba_source.sql exists; 13 data queries previously passed local schema/query-plan checks | MySQL execution/performance and Spark SQL adaptation |
 | Offline tests | Existing collectors passed 24 tests on 2026-11-24 | New pipeline tests; existing tests do not cover this pipeline |
 | EMR/HDFS | Deployment approach and school node limits specified by user | Cluster ID, state, versions, network, capacity, DataNode layout, JDBC driver |
 | Migration/performance | No execution evidence for this task yet | Parquet output, integrity reports, block placement, and benchmark results |
@@ -54,8 +54,8 @@ The original database is the historical source; an HDFS raw layer does not by it
 
 Existing references:
 
-- [RDS migration script](../../scripts/migrate_sqlite_to_rds.py): reuse configuration and type-mapping knowledge; do not rerun the historical migration.
-- [MySQL exploration SQL](../../scripts/explore_nba_source.sql).
+- [RDS migration script](../../scripts/data_ingestion/migrate_sqlite_to_rds.py): reuse configuration and type-mapping knowledge; do not rerun the historical migration.
+- [MySQL exploration SQL](../../scripts/data_ingestion/explore_nba_source.sql).
 - [Table counts](../../data/metadata/sqlite_tables.csv), [columns](../../data/metadata/sqlite_columns.csv), and [data interpretation](../../data/metadata/README.md).
 - [.env.example](../../.env.example) and [requirements.txt](../../requirements.txt).
 
@@ -187,7 +187,7 @@ Suggested continuation prompt:
 | 原始数据 | 2026-11-24 本地只读核对 SQLite：16 表、2,349,588,480 bytes；play_by_play 13,592,899 行 | 当前 RDS 逐表实际规模与 schema |
 | RDS | 用户此前确认 SQLite → RDS 迁移完成；现有迁移脚本保留 | 当前连接、权限、索引、服务版本及负载 |
 | 字段映射 | 现有迁移脚本将 TEXT 映射为 LONGTEXT，未复制索引/键等 | 云端是否后来调整过字段或索引 |
-| 探索 SQL | scripts/explore_nba_source.sql 已存在；13 条数据查询此前通过本地字段/查询计划核对 | MySQL 线上执行结果及性能；Spark SQL 适配 |
+| 探索 SQL | scripts/data_ingestion/explore_nba_source.sql 已存在；13 条数据查询此前通过本地字段/查询计划核对 | MySQL 线上执行结果及性能；Spark SQL 适配 |
 | 离线测试 | 2026-11-24 原有采集器 24 项测试通过 | 这些测试不覆盖新 Pipeline；新测试待编写 |
 | EMR/HDFS | 用户确定部署方式及学校节点限制 | Cluster ID、运行状态、版本、网络、容量、DataNode 布局、JDBC driver |
 | 迁移/性能 | 尚无本任务执行证据 | Parquet、完整性报告、HDFS block 位置和性能结果均待生成 |
@@ -196,8 +196,8 @@ Suggested continuation prompt:
 
 已有参考路径：
 
-- [RDS 迁移脚本](../../scripts/migrate_sqlite_to_rds.py)：只参考配置与字段映射，不重跑历史迁移。
-- [MySQL 探索 SQL](../../scripts/explore_nba_source.sql)。
+- [RDS 迁移脚本](../../scripts/data_ingestion/migrate_sqlite_to_rds.py)：只参考配置与字段映射，不重跑历史迁移。
+- [MySQL 探索 SQL](../../scripts/data_ingestion/explore_nba_source.sql)。
 - [表规模](../../data/metadata/sqlite_tables.csv)、[字段信息](../../data/metadata/sqlite_columns.csv)、[数据解释](../../data/metadata/README.md)。
 - [.env.example](../../.env.example)、[requirements.txt](../../requirements.txt)。
 

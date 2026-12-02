@@ -1,4 +1,4 @@
-"""Stream the historical RDS snapshot once, writing bounded Parquet batches by season."""
+"""Extract regular-season RDS data into bounded Parquet batches by season."""
 
 import argparse
 from collections import Counter

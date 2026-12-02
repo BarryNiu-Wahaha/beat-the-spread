@@ -26,7 +26,7 @@ import urllib.parse
 import urllib.request
 from uuid import uuid4
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 ENDPOINT = 'https://content.guardianapis.com/search'

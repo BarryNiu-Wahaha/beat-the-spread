@@ -1,6 +1,6 @@
 """Download the three discovered NBA PDFs; no credentials or cloud writes.
 
-Run: python scripts/download_injury_pdfs.py
+Run: python scripts/data_ingestion/download_injury_pdfs.py
 Re-run build_injury_news_sample.py afterward to refresh the metadata status.
 """
 
@@ -12,7 +12,7 @@ from pathlib import Path
 import urllib.error
 import urllib.request
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 BATCH = ROOT / 'data/collected/injury_news_2026-11-17'
 
 

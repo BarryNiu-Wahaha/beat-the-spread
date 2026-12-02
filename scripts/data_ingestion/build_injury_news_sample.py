@@ -1,6 +1,6 @@
 """Build auditable CSVs from captured NBA report text and reviewed news summaries.
 
-Run from any directory: python scripts/build_injury_news_sample.py
+Run from any directory: python scripts/data_ingestion/build_injury_news_sample.py
 This is an offline sample builder. It does not download files or write to RDS.
 """
 
@@ -14,7 +14,7 @@ import re
 import sqlite3
 import unicodedata
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / 'data/collected/injury_news_2026-11-17'
 CAPTURED_AT = '2026-11-17T22:46:21Z'
 
@@ -313,8 +313,8 @@ Authentication: x-api-key header</pre>
 <p>第一轮研究目标：看懂一场比赛的两家公司报价，以及一次请求花了多少额度。免费套餐采当前报价，不能免费补回旧赔率。
 若当前已无本批比赛赔率，就在获得 key 后选下一批比赛，沿用这里的 metadata 结构。</p>
 <h2>如何补齐原始 PDF</h2><p>在能联网的本机终端、项目根目录运行：</p>
-<pre>python scripts/download_injury_pdfs.py</pre><p>脚本按清单下载到 data/raw/injury_reports/，验证 PDF 文件头、记录 SHA-256 和结果。
-下载后重新生成整理表：<code>python scripts/build_injury_news_sample.py</code>。
+<pre>python scripts/data_ingestion/download_injury_pdfs.py</pre><p>脚本按清单下载到 data/raw/injury_reports/，验证 PDF 文件头、记录 SHA-256 和结果。
+下载后重新生成整理表：<code>python scripts/data_ingestion/build_injury_news_sample.py</code>。
 伤病原文可用于后续解析；新闻全文需另行取得可使用的文本，不能把摘要标为原文。</p>
 <h2>metadata 如何接入后续工作</h2><p>球队 ID 来自本地 NBA 数据库。球员仅做唯一名称匹配，{checks['unmatched_unique_player_count']} 个未匹配名称保留待核对。
 game_map.csv 的项目比赛 ID 是本地标识，NBA game_id 和 Odds API event id 尚为空，待拿到真实 API 返回后补充。</p>

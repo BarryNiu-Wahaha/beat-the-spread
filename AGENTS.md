@@ -28,6 +28,8 @@
 
 **当前阶段（2026-12-02 设计已确认、实施未完成）：** 11 月 29 日的 EMR 全量作业已在 S3 发布 4,820,532 个常规赛回合。下一版直接用 `accepted` 和 `partial` 中保留的全部合格赛前回合准备条件抽样模型，不设 100,000 随机上限；每确认起点在常驻 EMR Spark 应用中分布式模拟，基准与 Trader 场景各以 10,000 条路径为目标。对单场回放有下一起点的 222 个状态，至少 178 个（80%）须在下一起点前完成；10,000 未达标则两侧改测 1,000，历史范围不收窄，过期结果丢弃。用户要求先写逻辑和脚本，之后才启动 EMR 处理。现有演示仍只从 100,000 条抽样并预计算每起点 250 条路径，**不能称为新设计已实现**。见[最新单场交接](docs/handoffs/2026-12-02-game-monitor-simpy.md)。
 
+**2026-12-02 feature branch checkpoint:** `feature/emr-online-monitor` now contains draft full-history Spark model preparation, distributed path sampling, and a stale-result-safe monitor service. The offline suite passes 53 tests with one Spark fixture skipped because Java is absent. The dashboard is still on the earlier cache flow. See the checkpoint at the end of the single-game handoff; do not claim EMR latency or integration is validated.
+
 **Operational / warehouse 设计参考（2026-11-24）：** [英文交接 note](docs/handoffs/2026-11-24-trader-operational-database-and-simulation-warehouse.md) 保留 Trader 调整、版本、生效/撤销及运行记录的设计提议。表结构、事实粒度和审批策略尚未确认；其 HDFS 优先及顺序实施要求已被 11 月 28 日并行决定替代。
 
 ## 1. 项目目标与范围

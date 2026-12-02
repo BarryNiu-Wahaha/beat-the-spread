@@ -84,3 +84,9 @@ The preparation command reads S3 and writes only the ignored `.local/game-monito
 ## Next step
 
 Measure and improve cold-start and per-possession scenario latency against a target agreed with the trader. Backtest and calibrate the baseline before presenting probabilities as reliable. Then connect persistent scenario versions and evidence to the teammate's OLTP/Atlas work. A real live feed remains a separate integration and latency-validation phase.
+
+## 2026-12-02 implementation checkpoint (feature branch)
+
+Commit `5e73594` was pushed to `origin/main`, including the existing dashboard, approved design, and the corrected `AGENTS.md`/README repository URL (`BarryNiu-Wahaha/beat-the-spread`). Subsequent EMR work is on `feature/emr-online-monitor` and is not yet pushed.
+
+New scripts: `build_emr_simulation_model.py` reads pregame accepted and retained partial S3 facts with no reservoir cap and writes weighted, paired outcome pools; `emr_simulation_engine.py` samples complete remaining-game paths in Spark partitions and merges baseline/scenario outcomes; `emr_monitor_service.py` provides a private possession request endpoint that discards superseded results. The full offline suite passed 53 tests with one Spark fixture skipped because this workstation has no Java runtime; syntax checks passed. No EMR job, full S3 model preparation, 10,000-path latency trial, or dashboard service integration has occurred yet. The existing dashboard still uses its 100,000-row cache and precomputed baseline; do not present it as the new trigger implementation.

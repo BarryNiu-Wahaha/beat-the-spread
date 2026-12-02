@@ -1,0 +1,173 @@
+"""Long-lived private EMR driver service for possession-triggered forecasts.
+
+Start after building the versioned outcome pool. The service keeps the compact
+model on the Spark driver and broadcasts it once to executors. Each request
+runs fresh baseline and scenario paths; only the newest request is publishable.
+"""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Lock
+import time
+
+from scripts.warehouse.emr_simulation_engine import run_distributed
+
+
+class MonitorCoordinator:
+    """Own the current state and discard forecasts for superseded states."""
+
+    def __init__(self, runner, cancel_running=None):
+        self.runner = runner
+        self.cancel_running = cancel_running
+        self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="forecast")
+        self.lock = Lock()
+        self.revision = 0
+        self.future = None
+        self.current = dict(status="idle", revision=0)
+
+    def submit(self, request):
+        if not isinstance(request.get("state_index"), int) or request["state_index"] < 0:
+            raise ValueError("state_index must be a nonnegative integer")
+        with self.lock:
+            old_revision = self.revision
+            if self.future is not None:
+                self.future.cancel()
+            self.revision += 1
+            revision = self.revision
+            payload = {**request, "revision": revision}
+            self.current = dict(status="pending", revision=revision,
+                                state_index=request["state_index"],
+                                submitted_at=time.time())
+            self.future = self.executor.submit(self._execute, payload)
+        if old_revision and self.cancel_running:
+            self.cancel_running(old_revision)
+        return self.snapshot()
+
+    def _execute(self, request):
+        started = time.monotonic()
+        try:
+            result = self.runner(request)
+            status, error = "ready", None
+        except Exception as exc:
+            result, status, error = None, "failed", str(exc)
+        with self.lock:
+            if request["revision"] == self.revision:
+                self.current = dict(status=status, revision=self.revision,
+                                    state_index=request["state_index"],
+                                    elapsed_seconds=time.monotonic() - started,
+                                    result=result, error=error)
+
+    def snapshot(self):
+        with self.lock:
+            return dict(self.current)
+
+    def close(self):
+        self.executor.shutdown(wait=True, cancel_futures=True)
+
+
+def make_handler(coordinator, token, game_id, model_version):
+    """Bind one game's model and bearer token to a small JSON HTTP protocol."""
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, code, value):
+            body = json.dumps(value).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _authorized(self):
+            if self.headers.get("Authorization") != f"Bearer {token}":
+                self._send(401, {"error": "Unauthorized"})
+                return False
+            return True
+
+        def do_GET(self):
+            if not self._authorized():
+                return
+            if self.path != "/forecast":
+                self._send(404, {"error": "Unknown route"})
+                return
+            self._send(200, {**coordinator.snapshot(), "game_id": game_id,
+                             "model_version": model_version})
+
+        def do_POST(self):
+            if not self._authorized():
+                return
+            if self.path != "/forecast":
+                self._send(404, {"error": "Unknown route"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length < 1 or length > 65536:
+                    raise ValueError("Invalid request length")
+                request = json.loads(self.rfile.read(length))
+                if request.get("game_id") != game_id:
+                    raise ValueError("Request game does not match model")
+                if request.get("model_version") != model_version:
+                    raise ValueError("Request model version does not match loaded model")
+                if not isinstance(request.get("state"), dict):
+                    raise ValueError("Missing confirmed possession state")
+                response = coordinator.submit(request)
+            except (ValueError, TypeError, json.JSONDecodeError) as error:
+                self._send(400, {"error": str(error)})
+                return
+            self._send(202, response)
+
+    return Handler
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", required=True, help="Versioned output prefix from model builder")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--paths-per-side", type=int, default=10000)
+    parser.add_argument("--partitions", type=int, default=32)
+    args = parser.parse_args()
+    token = os.environ.get("GAME_MONITOR_API_TOKEN")
+    if not token:
+        raise ValueError("Set GAME_MONITOR_API_TOKEN in the service environment")
+    from pyspark.sql import SparkSession
+    spark = SparkSession.builder.appName("NBA possession-triggered monitor").getOrCreate()
+    manifest = json.loads(spark.read.text(args.model.rstrip("/") + "/manifest").first().value)
+    pool_rows = [row.asDict() for row in spark.read.parquet(
+        args.model.rstrip("/") + "/outcome_pool").collect()]
+    if not pool_rows:
+        raise ValueError("Outcome pool is empty")
+    broadcast = spark.sparkContext.broadcast(pool_rows)
+
+    def run(request):
+        spark.sparkContext.setJobGroup(f"monitor-{request['revision']}",
+                                      f"Game {manifest['game_id']} state {request['state_index']}",
+                                      interruptOnCancel=True)
+        result = run_distributed(
+            spark, (), request["state"], request.get("weights"),
+            int(request["team_id"]), int(request.get("seed", 100000 + request["state_index"])),
+            args.paths_per_side, float(request.get("spread", -6.5)), args.partitions,
+            request.get("active_possessions"), broadcasted_rows=broadcast)
+        return dict(**result, paths_per_side=args.paths_per_side,
+                    seed=request.get("seed", 100000 + request["state_index"]))
+
+    coordinator = MonitorCoordinator(
+        run, cancel_running=lambda revision: spark.sparkContext.cancelJobGroup(
+            f"monitor-{revision}"))
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(
+        coordinator, token, manifest["game_id"], manifest["model_version"]))
+    print(json.dumps(dict(host=args.host, port=args.port,
+                          game_id=manifest["game_id"], model_version=manifest["model_version"],
+                          paths_per_side=args.paths_per_side)))
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+        coordinator.close()
+        broadcast.unpersist()
+        spark.stop()
+
+
+if __name__ == "__main__":
+    main()

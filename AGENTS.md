@@ -10,7 +10,7 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
-| 当前 RAG 本地检索 | [本地建库、查询与后续资料](docs/handoffs/2026-12-01-local-vector-index.md) | 方案 A；接续语料交接，实际建库验收见该文档 |
+| 当前 RAG 本地检索 | [本地建库、查询与后续资料](docs/handoffs/2026-12-01-local-vector-index.md) | 全量 12,762 向量完成；Streamlit 语义检索及 Atlas 原文展开实测通过；`gpt-6-luna` 带引用回答已完成真实端到端验收 |
 | 当前 RAG 语料与切分 | [双语 handout：采集、去重、切分与核验](docs/handoffs/2026-12-01-rag-corpus-and-chunking.md) | Atlas 已逐条读回 2,100 份文档、12,762 段；早期新增批次仍在本地，仓库交接继续按原主题使用 |
 | 当前全量历史仓库 | [EMR 全量常规赛验收与 S3 读取路径](docs/handoffs/2026-11-29-full-regular-season-warehouse.md) | 60,192 场审核，12,466,438 条常规赛事件，4,820,532 个入仓回合；100 场逐行对照通过 |
 | 2026-11-29 球权冲突诊断与 EMR 复跑 | [现行 S3 批次与逐事件实例](docs/handoffs/2026-11-29-possession-boundary-cases.md) | 同批 100 场，43 场完整、55 场部分保留、2 场比分异常隔离；S3 读回 18,325 个回合 |
@@ -318,3 +318,12 @@ All 48 Guardian NBA-tag monthly windows checked, 577 distinct records, 574 with 
 Local collection only: data/collected/guardian_through_2014_body has all 698 pre-2015 sport/nba IDs returned, 606 with text. data/collected/guardian_sport_nba_pre_tag has 155 pre-tag sports keyword candidates with bodies, including incidental mentions. Last API response showed 440/500 daily requests remaining. data/collected/historical_injury_transactions contains a pinned public CSV and 37,665 distinct injury-list/return transaction rows (1951-12-25 to 2023-04-16); publication times unknown. These batches have not been added to the existing chunk or MongoDB exports.
 Chunking comparison: scripts/build_parent_child_chunks.py produced 41,836 local child windows (up to 80 whitespace words, 16-word overlap within each parent) from the 12,762 existing parent chunks. Readback verified unique IDs, spans, overlap, parent coverage and 2,100 version links. A/B retrieval quality is unmeasured; compare on identical labeled questions, cutoff, embedder and returned parent context budget.
 Trader relevance check: 1,787/1,787 Atlas-export Guardian articles matched the archived Guardian API source IDs, URLs and full-body hashes. Three manually reviewed retrieval cases in data/collected/rag_chunks/trader_evidence_cases.json cover conflicting attributed statements, post-cutoff edits and an off-court distractor. Source matching does not verify every reported claim.
+Research & Review implemented in scripts/research_dashboard.py; Streamlit AppTest passed page rendering and keyword search. Current UI exposes evidence passages, optional player name matching, source type, Atlas full-document readback and semantic retrieval when the local index is available. See current local-vector-index handoff.
+Research dashboard now supports explicit OpenAI answer generation with numbered evidence citations. OPENAI_API_KEY is read privately from environment; live provider call remains to be verified. See current vector handoff.
+2026-12-01 19:33: 9,432 vectors confirmed. Research dashboard now displays persisted vector progress every 10 seconds; rendering verified with AppTest. See local-vector-index handoff.
+Research dashboard progress bar removed at user request; page rendering verified. Current UI status is recorded in the vector-index handoff.
+OpenAI live request reached provider but failed with missing api.responses.write scope. Dashboard now exposes the permission-specific error; key permissions need updating.
+Research UI now uses one Ask submission for retrieval plus generation; evidence is expandable. Real Qdrant plus mocked provider flow passed. OpenAI key permission still requires live verification.
+Research answer model is fixed to gpt-6-luna per user instruction. Existing evidence-grounded instructions are passed to Responses API. Request configuration verified offline.
+21:49 live gpt-6-luna test: retrieval succeeded (five passages), provider returned 401 missing api.responses.write; answer generation remains blocked by key/project permission.
+22:09 live acceptance supersedes the 21:49 blocker: Qdrant returned five documents and the real Responses API call using fixed `gpt-6-luna` succeeded. The answer was non-empty, evidence-grounded, and included citation `[1]`; the key now has the required write permission.

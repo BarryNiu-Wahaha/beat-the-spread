@@ -1,0 +1,9 @@
+huggingface-hub
+numpy
+onnxruntime
+openai
+pymongo
+qdrant-client
+requests
+streamlit
+tokenizers

@@ -2,6 +2,61 @@
 
 2026-12-01 · Research & Review
 
+## Final handoff — 2026-12-01 22:09 America/New_York
+
+The Research & Review RAG path is complete on this workstation. The Streamlit page performs one user-facing action: it embeds the question, retrieves five distinct evidence documents from local Qdrant, sends those passages to OpenAI, and displays the answer above collapsed source panels. The fixed answer model is `gpt-6-luna`. Its system instructions require evidence-only answers, numbered citations, dates and speaker attribution, and explicit disclosure when the supplied evidence is insufficient.
+
+Verified components:
+
+- Atlas contains 2,100 versioned source documents and 12,762 traceable chunks; the prior readback matched every exported record.
+- Local Qdrant contains all 12,762 BGE-M3 INT8 vectors. A live Curry/Kerr query returned five distinct news documents.
+- The real OpenAI Responses API accepted `gpt-6-luna` and returned a nonempty answer with citation `[1]`. This supersedes the earlier `api.responses.write` failure.
+- Streamlit responds at `http://127.0.0.1:8501` while the local process is running. The progress bar and manual search-first flow were removed.
+
+Run from the repository root:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run scripts/research_dashboard.py
+```
+
+Required private configuration: `OPENAI_API_KEY` for answer generation and `MONGODB_URI` for the optional complete-document expansion. Neither value is stored in Git. The dashboard also requires the ignored local corpus under `data/collected/rag_chunks/`, the local Qdrant directory under `.local/qdrant-research/`, the cached BGE-M3 model files, and `data/raw/nba.sqlite` for the player selector. A fresh GitHub clone therefore contains the application code and reproducible instructions, but not the private/local data stores.
+
+Remaining work is optional evaluation and coverage expansion: compare the 41,836 parent-child windows against the current parent chunks, add timestamped coach comments and successive injury-report editions, and evaluate retrieval with a labeled question set. These items do not block the current Research & Review demonstration.
+
+The progress notes below are retained as implementation history. Any statement below saying the index was incomplete or live generation was unverified has been superseded by this final handoff.
+
+## 全量完成与页面连接 | Full index and UI verified — 2026-12-01 20:24
+
+12,762 / 12,762 个点已持久化，建库进程已退出；自动查询生成五条结果。Research Dashboard 现默认 Semantic search。Streamlit AppTest 实际运行 Qdrant 查询，Curry/Kerr 脚踝问题首条命中 2016-04-17 对应报道，五份去重文档返回；点击 Atlas 全文按钮也成功返回正文。
+
+All 12,762 points are persisted and the builder exited. The queued query produced five results. Streamlit now defaults to Semantic search. A real AppTest query ranked the April 17, 2016 Curry/Kerr report first, returned five distinct sources, and successfully expanded a complete source from Atlas.
+
+页面搜索覆盖所有年份，测试也返回较晚年份报道，日期需结合问题解读。完整 OpenAI 回答仍待单独验证。下方进度百分比是历史检查点。
+
+The UI searches all years and the test also returned later articles; readers must interpret dates against their question. Live OpenAI answer generation remains separately unverified. Progress percentages below are historical checkpoints.
+
+## 最新进度 | Latest checkpoint — 2026-12-01 19:22 America/New_York
+
+本节更新下方早期进度。已只读核实 **8,220 / 12,762 个向量（64.4%）**，剩余 4,542 个。CPU 建库 PID 30304 仍运行，每批 12 段，按正文字符数从短到长处理。查询验收文件尚未生成。
+
+This section supersedes earlier progress notes below. **8,220 of 12,762 vectors (64.4%)** were confirmed on disk, with 4,542 remaining. CPU builder PID 30304 was active. Full-corpus query verification remains pending.
+
+**Streamlit / OpenAI** 已实现可选球员、关键词或语义检索、五份去重证据、日期、引用和 Atlas 全文展开。页面按用户确认取消截止时间选择；命令行仍保留 --as-of 用于历史验收。球员过滤目前为姓名文本匹配。点击 Generate answer with OpenAI 后发送问题和证据，使用 OPENAI_API_KEY，模型可配置，默认 gpt-4.1-mini。已通过页面和 SDK 离线测试；真实 API 回答、UI 语义检索及 Atlas 按钮端到端验证仍待执行。
+
+The UI supports optional player selection, keyword or semantic retrieval, source citations and Atlas document expansion. It has no date-cutoff control; the CLI retains --as-of. Player filtering matches textual names. OpenAI answer generation is implemented with numbered citations, an environment-provided key and a configurable model. UI rendering and SDK compatibility passed offline checks; live API generation and UI semantic/Atlas integration remain to be verified.
+
+**继续工作 / Continue**
+
+1. 先检查建库进程与磁盘计数。若进程结束且不足 12,762，运行 build 续跑。完整后关闭写进程，再执行查询。 / Check the writer and count before resuming. Run queries after completion.
+2. 已安排等待进程退出后生成 .local/qdrant-research/curry-query-readback.jsonl，接手时确认实际结果。 / Verify the queued query readback file rather than assuming it succeeded.
+3. 测试 Streamlit 语义搜索，再执行一个真实 OpenAI 问题，核对证据引用。 / Verify UI search and one live OpenAI answer.
+4. parent–child 方案 B 的 41,836 个本地子段待向量化与同题比较。教练赛前发言、同场连续伤病报告与实体标签列为后续工作。 / Encode and compare B later; pregame coach comments, successive injury reports and entity tagging remain future work.
+
+MongoDB 已验收 2,100 份文档与 12,762 段。早期新增新闻与伤病变动表仍在本地。此前已核实的远端提交为 de2ac77，随后 Streamlit/OpenAI 页面与这次交接更新是本地改动。
+
+Atlas has the verified 2,100-document / 12,762-chunk corpus. Later historical additions remain local. The last verified published commit is de2ac77; subsequent dashboard work and this update are local changes.
+
 ## 当前范围 | Scope
 
 方案 A 使用与 Atlas 已验收批次对应的 2,100 份文档、12,762 个父段。方案 B 的子段和后来补采的早期新闻、伤病名单变动记录留到后续实验。输入及切分规则见[语料交接](2026-12-01-rag-corpus-and-chunking.md)。
@@ -54,3 +109,18 @@ python scripts/research_vector_index.py query "What did Kerr say about Curry's a
 CPU 小样本已实际完成建库、关闭后重开、按 ID 续跑和截止时间过滤。四个测试点中只有符合截止时间的两个返回。全量 CPU 作业独立运行；本次提交时最近确认已持久化 1,404 / 12,762 个点。全库检索验收须等 build 完成后执行。
 
 The CPU smoke test built and reopened an isolated four-point collection, resumed without duplicates, and returned exactly the two cutoff-eligible IDs. The full local CPU build was in progress at this checkpoint; 1,404 of 12,762 points had been confirmed on disk. A full-corpus query remains to be verified after completion.
+
+## Research & Review 页面 | Streamlit page
+
+运行 python -m streamlit run scripts/research_dashboard.py。页面提供可选球员、文档类型、关键词与语义检索、五份去重文档、日期、页码及来源链接，支持从 Atlas 展开完整版本。球员过滤当前为正文姓名匹配。语义搜索需要完整且未被其他进程占用的本地索引。生成式回答已接入，真实 API 调用待验证。Streamlit AppTest 已验证加载及 Curry ankle 关键词查询。
+
+Run python -m streamlit run scripts/research_dashboard.py. The page offers optional player and source filters, keyword or semantic retrieval, and source citations with Atlas document expansion. Player scope currently uses textual name matching. Semantic search requires the completed local index to be available. The page supports OpenAI answers; live API verification remains pending. AppTest verified rendering and a keyword search.
+OpenAI integration added to Research & Review. Set OPENAI_API_KEY in the process or Windows user environment; OPENAI_MODEL is optional, default gpt-4.1-mini and editable in the sidebar. After retrieval, Generate answer with OpenAI sends the question and five cited passages to Responses API (store=False, timeout=60, no automatic retries). Rendering and SDK compatibility verified offline; live API answer remains unverified.
+2026-12-01 19:33 update: 9,432/12,762 points (73.9%) confirmed; Python PID 30304 active. Streamlit now shows a read-only SQLite count in a progress fragment refreshing every 10 seconds. AppTest confirmed the progress element renders. The displayed count measures persisted points; it does not establish process liveness or query quality.
+UI update: removed the vector progress fragment and its 10-second polling at user request. Streamlit AppTest verified page rendering with zero progress bars.
+OpenAI live diagnosis: user environment key is readable and has no wrapping quotes or surrounding whitespace. Responses returned HTTP 401 with missing scope api.responses.write. Key/project permission update required. UI now reports this specific permission failure; successful generation still pending.
+UI update: one Ask submission now performs semantic retrieval followed by OpenAI generation automatically. Sources are collapsed below the answer; the retrieval-mode selector and second generate button were removed. AppTest used real local retrieval and a mocked OpenAI response, verified one API call per submission and no extra call on rerender. Provider permission api.responses.write remains pending live re-verification.
+User-selected model updated to fixed LLM_MODEL = gpt-6-luna. The sidebar model override was removed. Responses API still receives the evidence-grounded system instructions through instructions. Mocked request verified exact model and instructions; live model access remains unverified.
+2026-12-01 21:49 live RAG test: semantic search returned five evidence passages; request used gpt-6-luna. OpenAI again returned HTTP 401, missing api.responses.write scope. No generated answer received. Resolve key/project permissions before repeating.
+
+2026-12-01 22:09 America/New_York live acceptance: the same end-to-end path succeeded after the key permission change. Qdrant returned five distinct news documents, Responses API accepted the fixed `gpt-6-luna` model and the evidence-grounded `instructions`, and the model returned a non-empty answer with citation `[1]`. The answer attributed Kerr's April 17, 2016 statement and stayed within the retrieved evidence. This supersedes the 21:49 permission-blocked status.

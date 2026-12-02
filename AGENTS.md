@@ -229,6 +229,11 @@ python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/coll
 
 ## 12. 下一步与本次整理记录
 
+### 2026-12-02 Game Monitor 与 Simulator 演示
+
+- `trader-ops-sql` 分支提交 `c7c5a6c` 增加单回合 Pace Simulator。用户在 RDS 演示中通过 Session 5、Checkpoint 10 核对比较、场景保存、列表刷新和摘要读回。
+- README 的 [演示步骤](README.md#run-the-game-monitor-and-simulator-demo) 记录运行入口、数据库依赖和预期结果，可用于小组复核。
+
 ### 2026-12-02 scripts 目录与命名整理
 
 - 可执行代码按职责统一放入 `scripts/data_ingestion/`、`scripts/warehouse/` 和 `scripts/RAG/`；warehouse 文件采用动作、对象与运行范围明确的名称。

@@ -28,7 +28,29 @@ In parallel, a teammate is building the Trader operational database for scenario
 | What-if Simulator | Adjust the five controls, compare outcomes with the baseline, and save or withdraw an adjustment. |
 | Research & Review | Retrieve cited evidence with RAG and review the rationale and results of earlier adjustments. |
 
-The simulation engine, Streamlit pages and research assistant are planned work. The available odds snapshots contain moneylines only. The simulator will label a trader-supplied spread as hypothetical. [Product proposal](docs/proposal/DraftKings%20Project%20Proposal.docx) · [Project decisions](AGENTS.md) · [Data catalog](data/metadata/README.md)
+The current replay demo compares pace over one possession and saves the comparison in the session history. The remaining-game engine and its outputs are planned. The available odds snapshots contain moneylines only. The planned spread comparison will label a trader-supplied spread as hypothetical. [Product proposal](docs/proposal/DraftKings%20Project%20Proposal.docx) · [Project decisions](AGENTS.md) · [Data catalog](data/metadata/README.md)
+
+## Run the Game Monitor and Simulator demo
+
+From the repository root:
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run scripts/monitor/game_monitor.py
+```
+
+Game Monitor reads the bundled [Lakers–Suns replay CSV](scripts/monitor/game_replay_0029600012.csv). Saving checkpoints or running the Simulator requires access to the team's MySQL RDS. Enter the project password in the app when prompted.
+
+### Database setup
+
+Use the team's existing RDS for the demo. For a fresh database setup, load the historical NBA source tables, then run [the MySQL warehouse script](scripts/warehouse/build_mysql_pilot_warehouse.sql) to populate `nba_sim_dw.fact_possession` for game `0029600012`. Next run [the trader operations core script](scripts/create_trader_ops_core_tables.sql) to create the session, checkpoint, scenario and version tables. See [the warehouse setup notes](docs/handoffs/2026-11-28-workbench-etl-pilot.md) for the source schema. [simulator_start.sql](scripts/monitor/simulator_start.sql) is an optional read-only check. Update its session and checkpoint filters to match the saved replay position.
+
+### Demo walkthrough
+
+1. In **Game Monitor**, advance to possession **57**, at **Q2 · 9:37**, with the Lakers leading **27–24** and on offense. Expand **Save replay progress**, enter the password and click **Save checkpoint**. Record the displayed session and checkpoint numbers. On the team's demo database, **Session 5 · Checkpoint 10** is already available at this point.
+2. Open **Simulator**, enter the password, click **Load checkpoints** and choose that checkpoint. Set the relative weight for shorter possessions to **1.50** and click **Compare pace**.
+3. Check the comparison against the **27** earlier Lakers possessions. Expected duration is **13.93 seconds** at baseline and **12.64 seconds** in the scenario. The expected Lakers lead after the possession is **4.00** and **4.01 points**, respectively.
+4. Click **Save scenario** and look for the confirmation. Under **Saved scenarios**, select the saved scenario and version to view the full summary. On the team's demo database, **Scenario 4 · Version 1** is an existing example.
 
 ## Folder map
 
@@ -39,6 +61,7 @@ requirements.txt        Python packages used by the current scripts
 scripts/                Runnable project code grouped by responsibility
   data_ingestion/       Source inspection, collection and database loading
   warehouse/            MySQL/Spark warehouse extraction and reconstruction
+  monitor/              Game Monitor, replay CSV and What-if Simulator
   RAG/                  Chunking, vector indexing and Research & Review UI
 data/
   raw/                  Original NBA SQLite (and downloaded PDFs when available)
@@ -61,8 +84,8 @@ Data batch names and paths are preserved so source links and resume commands con
 Clone the source repository and run commands from its root:
 
 ```powershell
-git clone https://github.com/BarryNiu-Wahaha/nba-sportsbook-market-intelligence.git
-cd nba-sportsbook-market-intelligence
+git clone --branch trader-ops-sql https://github.com/BarryNiu-Wahaha/beat-the-spread.git
+cd beat-the-spread
 ```
 
 GitHub includes code, documentation, tests and `data/metadata/`. Raw datasets, collected responses, credentials and `release/` are excluded. Obtain data privately from the project owner and restore the documented paths before running scripts that read local data. GitHub does not host the 2.35 GB NBA SQLite database.

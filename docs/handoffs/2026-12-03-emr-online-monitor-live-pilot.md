@@ -46,7 +46,7 @@ After the user's demo, cluster `j-0216127XF1HMCQ1D7IU` was confirmed `TERMINATED
 1. Use the restart runbook to create a new cluster when the user wants the dashboard again. When requested, resume a fresh full 1x replay against the 178/222 on-time gate; do not claim success from the partial 52/59 run or AppTest chart.
 2. The 500/side end-to-end response was measured above; the 250/side S3 round trip and full-game gate are not. Keep the actual path count visible on the chart.
 3. If the target still fails, optimize worker reuse/S3 turnaround or evaluate additional Core/Task compute capacity only after budget and authorization are clarified. The current one-Core run does not establish multi-node scaling.
-4. Update this handoff, `AGENTS.md`, and `scripts/README.md` with measured acceptance, local launch steps, and any service stop/cluster state. Keep the feature on `feature/emr-online-monitor`; do not merge into main without the user's direction.
+4. Update this handoff, `AGENTS.md`, and `scripts/README.md` with measured acceptance, local launch steps, and any service stop/cluster state. The user later directed a merge into `main` on 2026-12-03; the feature branch remains available.
 
 Earlier design and code status: [2026-12-02 game monitor handoff](2026-12-02-game-monitor-simpy.md). This document supersedes its statements that no EMR model or live service has been run; it does not supersede its agreed model and latency criteria.
 

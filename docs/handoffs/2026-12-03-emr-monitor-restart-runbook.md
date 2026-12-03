@@ -11,19 +11,19 @@ On the tested one-Core cluster, one idle-separated local request took 19.11 seco
 | Full possession warehouse | `s3://draftkings-datalake/nba-sim/warehouse/regular-season/regular-20261129-mx2nzjyg/` | Source of the existing model and replay |
 | Ready-to-use conditional model | `s3://draftkings-datalake/nba-sim/simulation/models/0022201224/emr_conditional_v1-20261203/` | `manifest/_SUCCESS` and `outcome_pool/_SUCCESS` read back; manifest records 4,732,898 eligible pregame possessions, including accepted and retained partial rows, with no sample cap |
 | Spark service code | `s3://draftkings-datalake/nba-sim/jobs/emr-online-monitor-20261203/` | `emr_monitor_service.py` and `emr_simulation_engine.py` exist and ran on EMR |
-| Local application code | Git branch `feature/emr-online-monitor` | Validated code checkpoint `e1b8a08`; keep using this branch, not reverted `main` |
+| Local application code | Git branch `main` | The tested feature was restored and merged into `main` on 2026-12-03; the feature branch remains available |
 
 The old cluster `j-0216127XF1HMCQ1D7IU` was confirmed `TERMINATED` on 2026-12-03. **After termination**, both saved model `_SUCCESS` markers, all 26 outcome-pool Parquet parts (27 objects including `_SUCCESS`, 32,709,282 bytes total), the manifest JSON with the expected game/version/counts, and all job scripts were still readable in S3; `prepare_game_monitor.py --replay-only` rebuilt an accepted, 223-possession local replay from S3 without EMR. The bucket returned `NoSuchLifecycleConfiguration` when checked, so no S3 lifecycle expiration rule was configured at that point. EMR termination destroys the **running Spark service, its RAM cache, EMR/HDFS state, instance IDs and old Step IDs**. It does **not** require rebuilding the model or re-running RDS/play-by-play ETL while the S3 objects above remain. A new cluster gets a new cluster ID; create a **new S3 bridge session prefix** to avoid old request/response objects. Exact Monte Carlo histogram counts are not promised across restarts, but the same model, game, path budget, controls and two-curve behavior are reproducible.
 
 ## 1. Prepare the laptop and AWS profile
 
-Open PowerShell in the repository root. If the repo has changed, make sure the intended feature branch is checked out. The pilot ran from that branch; `main` does not contain this service.
+Open PowerShell in the repository root. The pilot originally ran from `feature/emr-online-monitor`; the same feature code is now on `main`.
 
 If you have uncommitted UI edits, save or commit them before pulling; do not discard them just to run these commands.
 
 ```powershell
-git switch feature/emr-online-monitor
-git pull --ff-only origin feature/emr-online-monitor
+git switch main
+git pull --ff-only origin main
 
 $Profile = '699092321599_msba-699092321599-student-role'
 $Region = 'us-east-1'

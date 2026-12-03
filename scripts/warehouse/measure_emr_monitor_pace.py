@@ -21,7 +21,8 @@ except ModuleNotFoundError:
 
 def run_deadline_replay(states, make_request, send, poll,
                         clock=time.monotonic, sleep=time.sleep,
-                        poll_interval=.1, expected_paths=10000):
+                        poll_interval=.1, expected_paths=10000,
+                        on_observation=None):
     """Submit every start, checking each result against the next start time."""
     if len(states) < 2 or poll_interval <= 0 or expected_paths < 1:
         raise ValueError("Need two starts, a positive poll interval, and a path count")
@@ -52,14 +53,17 @@ def run_deadline_replay(states, make_request, send, poll,
         complete = (status["status"] == "ready" and clock() < deadline
                     and baseline.get("runs") == expected_paths
                     and ("weights" not in request or scenario.get("runs") == expected_paths))
-        observations.append(dict(state_index=request["state_index"],
+        observation = dict(state_index=request["state_index"],
                                  interval_seconds=deadline - scheduled,
                                  request_lag_seconds=submitted_at - scheduled,
                                  status=status["status"],
                                  observed_elapsed_seconds=clock() - submitted_at,
                                  baseline_paths=baseline.get("runs", 0),
                                  scenario_paths=scenario.get("runs", 0),
-                                 on_time=complete))
+                                 on_time=complete)
+        observations.append(observation)
+        if on_observation is not None:
+            on_observation(observation)
     evaluable = len(observations)
     on_time = sum(row["on_time"] for row in observations)
     required = math.ceil(.8 * evaluable)
@@ -76,14 +80,16 @@ def main():
                         default=Path(".local/emr-monitor-replay/pace-report.json"))
     parser.add_argument("--expected-paths", type=int, default=10000)
     parser.add_argument("--poll-interval", type=float, default=.1)
+    parser.add_argument("--progress", type=Path,
+                        default=Path(".local/emr-monitor-replay/pace-progress.jsonl"))
     scenario_group = parser.add_mutually_exclusive_group(required=True)
     scenario_group.add_argument("--scenario-file", type=Path)
     scenario_group.add_argument("--baseline-only", action="store_true")
     args = parser.parse_args()
     url = os.environ.get("GAME_MONITOR_SERVICE_URL")
     token = os.environ.get("GAME_MONITOR_API_TOKEN")
-    if not url or not token:
-        raise ValueError("Set GAME_MONITOR_SERVICE_URL and GAME_MONITOR_API_TOKEN")
+    if not url or (not url.startswith("s3://") and not token):
+        raise ValueError("Set GAME_MONITOR_SERVICE_URL and, for HTTP, GAME_MONITOR_API_TOKEN")
     try:
         from scripts.warehouse.game_dashboard import EMR_MODEL_VERSION, build_forecast_request
         from scripts.warehouse.game_simulation import replay_states
@@ -99,12 +105,19 @@ def main():
         args.scenario_file.read_text(encoding="utf-8"))
     if scenario is not None:
         scenario["activation_index"] = states[0]["index"]
-    report = run_deadline_replay(
-        states, lambda state: build_forecast_request(game, state, scenario,
-                                                     EMR_MODEL_VERSION, replay),
-        lambda request: post_forecast(url, token, request),
-        lambda: get_forecast(url, token),
-        poll_interval=args.poll_interval, expected_paths=args.expected_paths)
+    args.progress.parent.mkdir(parents=True, exist_ok=True)
+    with args.progress.open("w", encoding="utf-8") as progress:
+        def save_progress(row):
+            progress.write(json.dumps(row) + "\n")
+            progress.flush()
+
+        report = run_deadline_replay(
+            states, lambda state: build_forecast_request(game, state, scenario,
+                                                         EMR_MODEL_VERSION, replay),
+            lambda request: post_forecast(url, token, request),
+            lambda: get_forecast(url, token),
+            poll_interval=args.poll_interval, expected_paths=args.expected_paths,
+            on_observation=save_progress)
     report.update(game_id=game["game_id"], model_version=EMR_MODEL_VERSION,
                   generated_at=datetime.now(timezone.utc).isoformat(),
                   scenario_active=scenario is not None)

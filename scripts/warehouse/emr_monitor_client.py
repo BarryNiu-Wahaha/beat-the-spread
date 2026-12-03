@@ -1,13 +1,18 @@
-"""Small private HTTP client and forecast ownership for the Streamlit monitor."""
+"""Private HTTP or S3 client and forecast ownership for the Streamlit monitor."""
 
 from hashlib import sha256
+from functools import lru_cache
 import json
+import os
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
 
 def _request(url, token, method, payload=None):
+    if url.startswith("s3://"):
+        return _s3_request(url, method, payload)
     if not url or not token:
         raise ValueError("GAME_MONITOR_SERVICE_URL and GAME_MONITOR_API_TOKEN are required")
     body = None if payload is None else json.dumps(payload).encode("utf-8")
@@ -27,6 +32,43 @@ def _request(url, token, method, payload=None):
         raise ConnectionError(f"Monitor service unavailable: {error.reason}") from error
     except TimeoutError as error:
         raise ConnectionError("Monitor service timed out") from error
+
+
+def _s3_request(url, method, payload=None):
+    """Use IAM-protected S3 request/response objects for a private EMR cluster."""
+    from botocore.exceptions import ClientError
+
+    parsed = urlparse(url)
+    if not parsed.netloc or not parsed.path.strip("/"):
+        raise ValueError("GAME_MONITOR_SERVICE_URL needs an S3 bucket and prefix")
+    prefix = parsed.path.strip("/").rstrip("/")
+    profile = os.environ.get("AWS_PROFILE")
+    client = _s3_client(profile)
+    if method == "POST":
+        request_id = payload["request_id"]
+        try:
+            client.put_object(Bucket=parsed.netloc, Key=prefix + "/requests/latest.json",
+                              Body=json.dumps(payload).encode("utf-8"),
+                              ContentType="application/json")
+        except ClientError as error:
+            raise ConnectionError(f"S3 monitor request unavailable: {error}") from error
+        return dict(status="pending", revision=request_id,
+                    state_index=payload["state_index"], request_id=request_id)
+    try:
+        response = client.get_object(Bucket=parsed.netloc,
+                                     Key=prefix + "/responses/latest.json")
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+            return dict(status="pending")
+        raise ConnectionError(f"S3 monitor response unavailable: {error}") from error
+    return json.load(response["Body"])
+
+
+@lru_cache(maxsize=4)
+def _s3_client(profile):
+    import boto3
+    session = boto3.Session(profile_name=profile) if profile else boto3.Session()
+    return session.client("s3")
 
 
 def post_forecast(url, token, payload):

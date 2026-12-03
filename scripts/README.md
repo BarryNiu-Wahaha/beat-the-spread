@@ -33,22 +33,20 @@ Historical warehouse extraction, reconstruction, and validation.
 - `measure_emr_monitor_pace.py`: later replay-trial script; sends one real request per confirmed start at 1x game-clock pace and records whether at least 178 of 222 evaluable starts finish before the next start.
 - `game_dashboard.py`: Streamlit app. EMR mode combines monitoring, Trader controls, and distribution curves on one page; legacy mode retains its separate pages.
 
-EMR mode is implemented in code but has not been run on the cluster. The following is the planned sequence, using an approved new model output prefix. Keep the driver endpoint private and provide `GAME_MONITOR_API_TOKEN` to both processes through their environments; do not put the token in a command or repository file.
+The single-game model was prepared on cluster `j-0216127XF1HMCQ1D7IU` on 2026-12-03 from the existing S3 warehouse at `s3://draftkings-datalake/nba-sim/warehouse/regular-season/regular-20261129-mx2nzjyg`. Its manifest records 4,732,898 eligible pregame possessions, including accepted and retained partial games, with no 100,000-row cap. The model is at `s3://draftkings-datalake/nba-sim/simulation/models/0022201224/emr_conditional_v1-20261203`. The cluster has only private IP addresses, so the local dashboard uses an IAM-protected S3 request/response prefix. The service keeps the filtered runtime model in memory and Spark executors simulate the paths. The 10,000-per-side trial took 106.8 seconds of computation from the opening state; the full 1x replay gate remains unmeasured. See the [2026-12-03 pilot handoff](../docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md).
 
 ```powershell
-# On EMR: prepare the model once from the existing S3 warehouse.
-spark-submit scripts/warehouse/build_emr_simulation_model.py --game-id 0022201224 --output s3://YOUR_BUCKET/YOUR_NEW_MODEL_PREFIX
+# On EMR, after uploading both Python files to a project S3 jobs prefix:
+spark-submit --py-files s3://YOUR_BUCKET/YOUR_JOBS/emr_simulation_engine.py s3://YOUR_BUCKET/YOUR_JOBS/emr_monitor_service.py --model s3://draftkings-datalake/nba-sim/simulation/models/0022201224/emr_conditional_v1-20261203 --paths-per-side 500 --partitions 4 --s3-bridge s3://draftkings-datalake/nba-sim/simulation/monitor/0022201224/session-20261203-500
 
-# On EMR: start the long-lived service (10,000 paths per side by default).
-spark-submit --py-files scripts/warehouse/emr_simulation_engine.py scripts/warehouse/emr_monitor_service.py --model s3://YOUR_BUCKET/YOUR_NEW_MODEL_PREFIX
-
-# On the dashboard host: save only the observed replay, then set the private
-# GAME_MONITOR_SERVICE_URL and the same GAME_MONITOR_API_TOKEN in the environment.
-python scripts/warehouse/prepare_game_monitor.py --replay-only --destination .local/emr-monitor-replay
-python -m streamlit run scripts/warehouse/game_dashboard.py
+# On the local workstation, in PowerShell from this repository:
+$env:AWS_PROFILE = '699092321599_msba-699092321599-student-role'
+$env:GAME_MONITOR_SERVICE_URL = 's3://draftkings-datalake/nba-sim/simulation/monitor/0022201224/session-20261203-500'
+Remove-Item Env:GAME_MONITOR_PREVIEW -ErrorAction SilentlyContinue
+D:/Miniconda3/envs/msba/python.exe -m streamlit run scripts/warehouse/game_dashboard.py
 ```
 
-The service listens on `127.0.0.1:8765` by default. Use a private tunnel to the EMR driver, or run the dashboard on the same private host, and set `GAME_MONITOR_SERVICE_URL=http://127.0.0.1:8765` in that dashboard process. `GAME_MONITOR_SERVICE_URL` selects EMR mode. The dashboard does not silently substitute its legacy cache when the service is unavailable. The model builder and service still need cluster schema, memory, latency, and 178/222 replay-start acceptance tests before the new flow is considered validated.
+The S3 bridge uses AWS IAM credentials rather than an API token. The HTTP mode still listens on `127.0.0.1:8765` by default and requires `GAME_MONITOR_API_TOKEN`. `GAME_MONITOR_SERVICE_URL` selects EMR mode. The dashboard does not substitute its legacy cache when the service is unavailable. The full 178/222 replay-start acceptance gate remains unmeasured.
 
 To inspect the combined page layout now using the existing local game cache, run the following in PowerShell from the repository root. The banner labels all curves as UI samples; this mode does not contact EMR or run simulations.
 
@@ -57,13 +55,13 @@ $env:GAME_MONITOR_PREVIEW = '1'
 python -m streamlit run scripts/warehouse/game_dashboard.py
 ```
 
-After the service is available, run a full 1x timing trial with a saved Trader scenario JSON (team, five weights, horizon, and hypothetical spread). This sends real 10,000-path requests and takes roughly one game-clock-length replay; it has **not** been run yet:
+After the service is available, run a full 1x timing trial with a saved Trader scenario JSON (team, five weights, horizon, and hypothetical spread). It takes roughly one game-clock-length replay; it has **not** been run yet:
 
 ```powershell
-python scripts/warehouse/measure_emr_monitor_pace.py --scenario-file .local/emr-monitor-replay/scenario.json --output .local/emr-monitor-replay/pace-report.json
+python scripts/warehouse/measure_emr_monitor_pace.py --scenario-file scripts/warehouse/demo_game_scenario.json --expected-paths 500 --output .local/emr-monitor-replay/pace-report.json
 ```
 
-The report records each start's observed result, path counts and next-start deadline. The last start has no next-start deadline and is excluded from the 178/222 gate. Only after a measured 10,000-path failure should the service and benchmark be rerun with `--paths-per-side 1000` and `--expected-paths 1000`, respectively.
+The report records each start's observed result, path counts and next-start deadline. The last start has no next-start deadline and is excluded from the 178/222 gate. If 500 fails, the measured 250-per-side budget is the next speed trial; it has greater Monte Carlo noise, so show its path count clearly.
 
 ## `RAG/`
 

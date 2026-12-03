@@ -1,0 +1,13 @@
+{
+  "team": 1610612742,
+  "horizon": "Rest of game",
+  "weights": {
+    "3pt": 1.2,
+    "2pt": 1.0,
+    "turnover": 1.0,
+    "pace": 1.0,
+    "ft": 1.0
+  },
+  "reason": "Demo 3PT frequency sensitivity",
+  "spread": -6.5
+}

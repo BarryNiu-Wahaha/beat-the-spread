@@ -11,6 +11,8 @@ import random
 
 FEATURES = {"3pt": "fg3_attempts", "2pt": "fg2_attempts",
             "turnover": "turnovers", "ft": "offensive_ft_attempts"}
+_WORKER_MODEL = None
+_WORKER_ROWS_ID = None
 
 
 def _margin_bin(margin):
@@ -96,6 +98,15 @@ class CompactModel:
         cumulative, total, effective_size = self.cache[cache_key]
         choice = bisect_right(cumulative, rng.random() * total)
         return pool[min(choice, len(pool) - 1)], effective_size
+
+
+def _model_for_broadcast(rows):
+    """Reuse the indexed model in a persistent Spark Python worker."""
+    global _WORKER_MODEL, _WORKER_ROWS_ID
+    if _WORKER_MODEL is None or _WORKER_ROWS_ID != id(rows):
+        _WORKER_MODEL = CompactModel(rows)
+        _WORKER_ROWS_ID = id(rows)
+    return _WORKER_MODEL
 
 
 def _validate(weights, state, team_id):
@@ -187,7 +198,7 @@ def run_distributed(spark, pool_rows, state, scenario_weights, team_id,
              for path_id in range(paths_per_side)]
 
     def simulate_partition(items):
-        model = CompactModel(payload.value)
+        model = _model_for_broadcast(payload.value) if broadcasted_rows is not None else CompactModel(payload.value)
         grouped = defaultdict(list)
         for side, path_id in items:
             grouped[side].append(path_id)

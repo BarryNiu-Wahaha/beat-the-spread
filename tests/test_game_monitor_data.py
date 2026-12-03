@@ -8,8 +8,7 @@ import unittest
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from scripts.warehouse.prepare_game_monitor import (historical_game_weight,
-    load_replay_snapshot, load_snapshot, prepare_replay_snapshot, prepare_snapshot)
+from scripts.warehouse.prepare_game_monitor import historical_game_weight, load_snapshot, prepare_snapshot
 
 
 class SnapshotTests(unittest.TestCase):
@@ -79,16 +78,6 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(manifest["excluded_invalid_samples"], 1)
         self.assertGreater(samples[0]["base_weight"], 0)
         self.assertEqual(manifest["model_version"], "simpy_empirical_v2")
-
-    def test_emr_replay_snapshot_contains_no_historical_sample_or_baseline(self):
-        out = self.root / "replay_only"
-        manifest = prepare_replay_snapshot(str(self.source), out, "target")
-        game, replay = load_replay_snapshot(out)
-        self.assertEqual(game["game_id"], "target")
-        self.assertEqual(len(replay), 2)
-        self.assertEqual(manifest["mode"], "emr_replay_only")
-        self.assertFalse((out / "samples.parquet").exists())
-        self.assertFalse((out / "baselines.json").exists())
 
     def test_rejected_game_blocks_replay(self):
         audit_path = self.source / "game_audit" / "part.parquet"

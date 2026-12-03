@@ -43,6 +43,15 @@ Single-game replay, forecast service and client, Streamlit dashboard, and timing
 - `measure_emr_monitor_pace.py`: later replay-trial script; sends one real request per confirmed start at 1x game-clock pace and records whether at least 178 of 222 evaluable starts finish before the next start.
 - `game_dashboard.py`: Streamlit app. EMR mode combines monitoring, Trader controls, and distribution curves on one page; legacy mode retains its separate pages.
 - `demo_game_scenario.json`: example Trader scenario for the pace trial.
+- `run_emr_monitor.py`: on an existing EMR cluster, verify the saved model and auto-termination policy, upload this checkout's service and engine to an immutable source-hash S3 prefix, submit one service Step, and verify a real 500+500 forecast. It scans all active Step pages to avoid duplicates. `--check-existing` reuses the saved Step/Bridge without another submission; `--launch-dashboard` starts Streamlit after the smoke check.
+
+For a manually created cluster that is `WAITING`, run from this branch's repository root:
+
+```powershell
+& 'D:/Miniconda3/envs/msba/python.exe' scripts/game_monitor/run_emr_monitor.py --cluster-id j-REPLACE --aws-profile 699092321599_msba-699092321599-student-role
+```
+
+The command records `.local/emr-monitor-replay/session.json` and `bridge.txt`; it refuses a terminated cluster or an already active monitor Step. To recheck the same running service, add `--check-existing`. To launch the local page after that check, add `--launch-dashboard --port 8505` (or use another free port). The script never creates or terminates a cluster. See the [automation handoff](../docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md) for the live branch test and timing limits.
 
 The single-game model was prepared on cluster `j-0216127XF1HMCQ1D7IU` on 2026-12-03 from the existing S3 warehouse at `s3://draftkings-datalake/nba-sim/warehouse/regular-season/regular-20261129-mx2nzjyg`. Its manifest records 4,732,898 eligible pregame possessions, including accepted and retained partial games, with no 100,000-row cap. The model is at `s3://draftkings-datalake/nba-sim/simulation/models/0022201224/emr_conditional_v1-20261203`. The cluster has only private IP addresses, so the local dashboard uses an IAM-protected S3 request/response prefix. The service keeps the filtered runtime model in memory and Spark executors simulate the paths. The 10,000-per-side trial took 106.8 seconds of computation from the opening state; the full 1x replay gate remains unmeasured. Use the [EMR restart runbook](../docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md) after cluster termination; the [pilot handoff](../docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) preserves the measured results.
 

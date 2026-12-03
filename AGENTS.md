@@ -1,6 +1,6 @@
 ﻿# Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-03**；最近决定与交接更新：**2026-12-03（脚本职责目录整理）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-03（新 EMR 集群当前分支实测）**；最近决定与交接更新：**2026-12-03（EMR 自动化与复验）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
@@ -10,6 +10,7 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
+| 当前 EMR 自动化与故障复验 | [现行分支源码上传、单 Step/Bridge 自动验收与新集群实测](docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md) | 新集群 500+500 实测及真实页面点击通过，Step 仍运行；旧集群记录 `USER_REQUEST`，CloudTrail 无权限，178/222 门槛未验收 |
 | 当前脚本职责目录 | [Warehouse、Simulation 与 Game Monitor 源码路径](docs/handoffs/2026-12-03-script-responsibility-layout.md) | 用户确认三个同级目录；已调整本地源码、imports、测试与启动说明；不改变已发布 S3 作业 |
 | EMR 终止后重启演示 | [500/侧监控页面独立启动手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md) | 旧集群已终止；终止后 S3 模型与脚本读回、本地 223 回合重建通过；新集群与页面启动顺序已记录 |
 | 当前 EMR 在线监控试验 | [单场模型、实测耗时与本地连接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) | 473 万赛前合格回合建模完成；500/侧演示成功但服务随旧集群终止；1× 回放暂停于 52/59，178/222 门槛未验收 |
@@ -32,6 +33,8 @@
 **当前阶段（2026-12-03 EMR 单场实测）：** Spark 已从 S3 既有回合仓库读取并准备 4,732,898 条合格赛前回合，不设 100,000 随机上限，且未预计算每回合预测。每侧 10,000 条完整剩余比赛路径从开场起点计算约 107 秒，不能满足比赛节奏；500/侧与 250/侧的热计算分别约 5.35 与 3.08 秒，但小样本抽样误差更大。已验证本地 S3 桥接双分布响应、本地 Streamlit 两页及真实 EMR 分布图。**用户要求暂停整场 1× 验收以亲自试页面；停于 52/59，178/222 门槛尚未验收。** 旧 EMR 集群现已终止，原 500/侧服务停止；S3 模型与脚本和本地 223 回合重建在终止后核验通过。见[12 月 3 日 EMR 实测交接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md)与[重启手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)。
 
 **EMR 重启交接（2026-12-03）：** 用户已终止旧集群，要求下次自行恢复相同 500/侧演示。现有模型、warehouse 和服务脚本均在 S3；本地 replay-only 缓存在旧集群终止后成功从 S3 重建。下次须新建 EMR、重新提交常驻服务 Step、使用新的 S3 bridge session，并在本地启动 Streamlit；旧集群 ID、旧 Step ID 与 RAM 缓存均不可复用。见[独立启动手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)。
+
+**新集群复验（2026-12-03 晚）：** 用户手动创建 `j-02782753PXBK7VG8M0U6`（Primary、Core、Task 各一台 `m4.xlarge`）。`scripts/game_monitor/run_emr_monitor.py` 已将本分支服务和引擎上传到独立 source-hash S3 前缀，并只提交一个常驻 Step；真实 500+500 请求、同 Step 热复查及 Streamlit 点击比较均返回两侧各 500 条路径。首次服务端计算 10.45 秒、S3 请求到回应约 71 秒；第二次热请求本地往返 18.80 秒、服务端计算 16.30 秒。新集群及 Step 在页面验收后仍为 `RUNNING`；不据此宣称 Task 节点提速或 178/222 通过。先前另一集群 `j-02063721O345EYY09L6E` 的终止状态为 `USER_REQUEST` 且 `AutoTerminate=false`；独立空闲终止策略为 90,000 秒，而旧集群约 39 分钟即终止，CloudTrail 查询被拒，不能归因于模拟器或特定操作者。详情见[自动化与复验交接](docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md)。
 
 **2026-12-03 main 合并：** 用户明确要求将 `feature/emr-online-monitor` 合入 `main`。由于旧 PR 曾被 revert，先恢复那次 revert，再合入 feature 后续提交；合并结果的文件树与 feature 一致。重启手册现以 `main` 为启动分支；feature 分支保留。合并前离线测试 67 项通过、1 项因本地缺 Java 跳过，整场 1× 时限验收仍未完成。
 
@@ -240,6 +243,11 @@ python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/coll
 - 每次实质工作后维护本文件的日期、证据与下一步，保持一个当前目标，不靠堆叠互相冲突的历史计划记录进度。
 
 ## 12. 下一步与本次整理记录
+
+### 2026-12-03 EMR 自动化与当前分支复验
+
+- 用户继续手动创建集群；新增 `scripts/game_monitor/run_emr_monitor.py` 接收已有 Cluster ID，预检 S3/集群、阻止重复 Step、上传当前源码、建立唯一 Bridge、完成 500+500 真机预测并保存 session 记录。`--check-existing` 对同一 Step 复查，`--launch-dashboard` 可随后启动本地页面。它不会创建或终止集群。
+- 当前分支在新三节点集群完成 500+500 初次、热复查与真实 Streamlit 点击验收；最终同 Step 热复查服务端计算 17.54 秒、本地往返 20.95 秒。完整离线测试运行 76 项，75 项通过，1 项因本地缺 Java 跳过。旧集群 `USER_REQUEST` 终止的发起方因 CloudTrail 权限不足未确认；完整 1× 178/222 时限仍待单独验收。新集群测试后保持运行，用户用完须主动处理集群运行费用。见[复验交接](docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md)。
 
 ### 2026-12-03 Warehouse / Simulation / Game Monitor 脚本整理
 

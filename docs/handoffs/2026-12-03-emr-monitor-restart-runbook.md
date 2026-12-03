@@ -1,5 +1,7 @@
 # Restart the 500-path EMR game monitor
 
+> Current branch automation and the 2026-12-03 retest are recorded in [the automation handoff](2026-12-03-emr-monitor-automation-and-retest.md). Use `scripts/game_monitor/run_emr_monitor.py --cluster-id NEW_ID --aws-profile PROFILE` after manually creating a cluster if you want the source upload, Step submission, Bridge matching, and 500+500 smoke check in one command. The manual procedure below remains available for inspection and recovery.
+
 Local source files are now split by responsibility: `scripts/warehouse/` creates the S3 warehouse, `scripts/simulation/` holds the model builder and path engines, and `scripts/game_monitor/` holds replay preparation, the service, dashboard, and pace trial. The saved S3 job objects below retain their original basenames and are unchanged by this local layout update. See the [script layout handoff](2026-12-03-script-responsibility-layout.md).
 
 This runbook reproduces the working **single-game dashboard** after the current EMR cluster is terminated. Run the PowerShell commands from the repository root (`D:\Downloads\BIG_DATA\Project` on the tested laptop). The first page combines Game Monitoring and What-if Simulator; the second is Research & Review. A confirmed replay possession triggers a fresh remaining-game forecast: **500 baseline paths**, plus **500 Trader scenario paths** when a scenario is active. Each path simulates all remaining possessions through the final score.
@@ -19,13 +21,13 @@ The old cluster `j-0216127XF1HMCQ1D7IU` was confirmed `TERMINATED` on 2026-12-03
 
 ## 1. Prepare the laptop and AWS profile
 
-Open PowerShell in the repository root. The pilot originally ran from `feature/emr-online-monitor`; the same feature code is now on `main`.
+Open PowerShell in the repository root. Use the branch whose local service and dashboard code you want to test; the automation records its name and commit. The pilot originally ran from `feature/emr-online-monitor`, and its tested feature code was merged into `main` on 2026-12-03.
 
 If you have uncommitted UI edits, save or commit them before pulling; do not discard them just to run these commands.
 
 ```powershell
-git switch main
-git pull --ff-only origin main
+git branch --show-current
+git status --short
 
 $Profile = '699092321599_msba-699092321599-student-role'
 $Region = 'us-east-1'

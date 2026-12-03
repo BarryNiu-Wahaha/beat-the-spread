@@ -275,7 +275,7 @@ def main():
                             step_state, timeout=args.timeout)
     round_trip = time.monotonic() - started
     record_check(receipt, reply, round_trip,
-                 "warm" if args.check_existing else "initial")
+                 "recheck" if args.check_existing else "initial")
     save_json(args.cache / "session.json", receipt)
     (args.cache / "bridge.txt").write_text(bridge + "\n", encoding="utf-8")
     print(json.dumps(receipt, indent=2), flush=True)

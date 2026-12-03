@@ -246,6 +246,7 @@ python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/coll
 
 ### 2026-12-03 EMR 自动化与当前分支复验
 
+- 同 Step、同开场状态、500+500 与 4 分区连续复测：闲置后第一次 16.07 秒服务端计算／18.76 秒本地往返，紧接着第二次 4.94 秒／7.59 秒。旧单 Core 集群对应为 16.64 秒与 5.31 秒服务端计算；先前新集群的 16–18 秒请求并非连续热运行，不能据此说 Task 节点变慢。Spark 动态分配与 Python worker 复用是待日志核实的可能机制；`--check-existing` 标签改为 `recheck`，只表示复用 Step。
 - 用户继续手动创建集群；新增 `scripts/game_monitor/run_emr_monitor.py` 接收已有 Cluster ID，预检 S3/集群、阻止重复 Step、上传当前源码、建立唯一 Bridge、完成 500+500 真机预测并保存 session 记录。`--check-existing` 对同一 Step 复查，`--launch-dashboard` 可随后启动本地页面。它不会创建或终止集群。
 - 当前分支在新三节点集群完成 500+500 初次、热复查与真实 Streamlit 点击验收；最终同 Step 热复查服务端计算 17.54 秒、本地往返 20.95 秒。完整离线测试运行 76 项，75 项通过，1 项因本地缺 Java 跳过。旧集群 `USER_REQUEST` 终止的发起方因 CloudTrail 权限不足未确认；完整 1× 178/222 时限仍待单独验收。新集群测试后保持运行，用户用完须主动处理集群运行费用。见[复验交接](docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md)。
 

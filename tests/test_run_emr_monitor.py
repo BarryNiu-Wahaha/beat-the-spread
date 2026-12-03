@@ -89,10 +89,11 @@ class RunEmrMonitorTests(unittest.TestCase):
         receipt = {"checks": [{"check_kind": "initial", "simulation_seconds": 10.45}]}
         reply = {"elapsed_seconds": 16.3, "result": {
             "baseline": {"runs": 500}, "scenario": {"runs": 500}}}
-        record_check(receipt, reply, 18.8, "warm")
+        record_check(receipt, reply, 18.8, "recheck")
         self.assertEqual(len(receipt["checks"]), 2)
         self.assertEqual(receipt["checks"][0]["simulation_seconds"], 10.45)
         self.assertEqual(receipt["checks"][1]["request_round_trip_seconds"], 18.8)
+        self.assertEqual(receipt["checks"][1]["check_kind"], "recheck")
 
 
 if __name__ == "__main__":

@@ -246,6 +246,7 @@ python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/coll
 
 ### 2026-12-03 EMR 自动化与当前分支复验
 
+- 用户随后要求将 `feature/organize-warehouse-scripts` 合入 `main`。远端 `main` 是该分支的直接祖先，领先的 4 个提交已在本地快进合并，无冲突；feature 与合并后 main 都重新运行 77 项离线测试，76 项通过、1 项因本地缺 Java 跳过。保留 feature 分支以便追溯；EMR 运行中的 Step 与本地页面不因 Git 合并而重启。
 - 用户手动查看页面时发现 Baseline ESS 约 14.5；旧引擎只要求分组原始样本数达到 30，即使加权 ESS 低于 30 也会选该窄分组。现改为预计算各分组基准 ESS，低于 30 时依次退到更宽的 state/time/start/period/all 分组，不重建历史 S3 模型。旧服务 Step 已取消，同集群新 Step `s-023061721MB9YDBMWJRT` 使用新源码和独立 Bridge；真实开场 500+500 响应 Baseline ESS 31.62、Scenario ESS 31.49，未使用最宽 all 池。Dashboard 已重启于 `http://127.0.0.1:8505`；完整离线测试 77 项，76 通过，1 项缺 Java 跳过。Scenario 极端权重仍可能触发 ESS 警告；完整 1× 时限门槛仍未验证。详情见[复验交接](docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md)。
 - 同 Step、同开场状态、500+500 与 4 分区连续复测：闲置后第一次 16.07 秒服务端计算／18.76 秒本地往返，紧接着第二次 4.94 秒／7.59 秒。旧单 Core 集群对应为 16.64 秒与 5.31 秒服务端计算；先前新集群的 16–18 秒请求并非连续热运行，不能据此说 Task 节点变慢。Spark 动态分配与 Python worker 复用是待日志核实的可能机制；`--check-existing` 标签改为 `recheck`，只表示复用 Step。
 - 用户继续手动创建集群；新增 `scripts/game_monitor/run_emr_monitor.py` 接收已有 Cluster ID，预检 S3/集群、阻止重复 Step、上传当前源码、建立唯一 Bridge、完成 500+500 真机预测并保存 session 记录。`--check-existing` 对同一 Step 复查，`--launch-dashboard` 可随后启动本地页面。它不会创建或终止集群。

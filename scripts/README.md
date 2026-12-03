@@ -50,6 +50,13 @@ python -m streamlit run scripts/warehouse/game_dashboard.py
 
 The service listens on `127.0.0.1:8765` by default. Use a private tunnel to the EMR driver, or run the dashboard on the same private host, and set `GAME_MONITOR_SERVICE_URL=http://127.0.0.1:8765` in that dashboard process. `GAME_MONITOR_SERVICE_URL` selects EMR mode. The dashboard does not silently substitute its legacy cache when the service is unavailable. The model builder and service still need cluster schema, memory, latency, and 178/222 replay-start acceptance tests before the new flow is considered validated.
 
+To inspect the combined page layout now using the existing local game cache, run the following in PowerShell from the repository root. The banner labels all curves as UI samples; this mode does not contact EMR or run simulations.
+
+```powershell
+$env:GAME_MONITOR_PREVIEW = '1'
+python -m streamlit run scripts/warehouse/game_dashboard.py
+```
+
 After the service is available, run a full 1x timing trial with a saved Trader scenario JSON (team, five weights, horizon, and hypothetical spread). This sends real 10,000-path requests and takes roughly one game-clock-length replay; it has **not** been run yet:
 
 ```powershell

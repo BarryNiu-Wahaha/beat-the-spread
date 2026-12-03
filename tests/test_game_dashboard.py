@@ -115,9 +115,17 @@ class DashboardTests(unittest.TestCase):
             baseline_runs=3, model_version="simpy_empirical_v2")), encoding="utf-8")
         (self.cache / "baselines.json").write_text(json.dumps([
             dict(state_index=0, win_prob_home=.4, margin_mean=-1, total_mean=5,
-                 cover_prob_home=.2, runs=3, model_version="simpy_empirical_v2"),
+                 cover_prob_home=.2, runs=3, model_version="simpy_empirical_v2",
+                 margin_histogram={"-5": 2, "0": 1}, total_histogram={"5": 3},
+                 margin_p10=-5, margin_p90=0, total_p10=5, total_p90=5,
+                 sampled_rates={"3pt": 0, "2pt": 1, "turnover": 0, "ft": 0},
+                 sampled_mean_duration=13, sampled_possessions=3),
             dict(state_index=1, win_prob_home=.3, margin_mean=-2, total_mean=6,
-                 cover_prob_home=.1, runs=3, model_version="simpy_empirical_v2")]), encoding="utf-8")
+                 cover_prob_home=.1, runs=3, model_version="simpy_empirical_v2",
+                 margin_histogram={"-5": 2, "0": 1}, total_histogram={"5": 3},
+                 margin_p10=-5, margin_p90=0, total_p10=5, total_p90=5,
+                 sampled_rates={"3pt": 0, "2pt": 1, "turnover": 0, "ft": 0},
+                 sampled_mean_duration=13, sampled_possessions=3)]), encoding="utf-8")
         pq.write_table(pa.Table.from_pylist([sample]), self.cache / "samples.parquet")
 
     def tearDown(self):
@@ -216,6 +224,19 @@ class DashboardTests(unittest.TestCase):
             self.assertFalse(app.exception)
             self.assertTrue(service["scenario"])
             self.assertEqual(service["revision"], 3)
+
+    def test_combined_page_can_be_previewed_without_emr(self):
+        script = Path(__file__).resolve().parents[1] / "scripts/warehouse/game_dashboard.py"
+        with patch.dict(os.environ, {"GAME_MONITOR_PREVIEW": "1"}):
+            app = AppTest.from_file(str(script)).run(timeout=15)
+            self.assertFalse(app.exception)
+            self.assertIn("Game Monitoring + What-if Simulator",
+                          [item.value for item in app.title])
+            self.assertTrue(any("UI PREVIEW" in item.value for item in app.warning))
+            app.button(key="run_comparison").click().run(timeout=15)
+            self.assertFalse(app.exception)
+            self.assertIn("Final outcome distributions from this possession",
+                          [item.value for item in app.subheader])
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import time
+from copy import deepcopy
 
 import streamlit as st
 
@@ -27,8 +28,17 @@ EMR_MODEL_VERSION = "emr_conditional_v1"
 
 
 @st.cache_resource(show_spinner="Loading prepared game snapshot...")
-def dashboard_data(cache_dir, remote_mode=False):
+def dashboard_data(cache_dir, remote_mode=False, preview_mode=False):
     directory = Path(cache_dir)
+    if preview_mode:
+        manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+        game = json.loads((directory / "game.json").read_text(encoding="utf-8"))
+        replay = json.loads((directory / "replay.json").read_text(encoding="utf-8"))
+        if (manifest.get("audit_status") != "accepted"
+                or manifest.get("game_id") != game.get("game_id")
+                or manifest.get("replay_possessions") != len(replay)):
+            raise ValueError("Incomplete preview replay cache")
+        return game, replay, replay_states(game, replay), None, None
     if remote_mode:
         game, replay = load_replay_snapshot(directory)
         return game, replay, replay_states(game, replay), None, None
@@ -74,6 +84,28 @@ def build_forecast_request(game, state, active_scenario, model_version, replay=N
                 if remaining is not None:
                     request["active_possessions"] = remaining
     return request
+
+
+def preview_forecast(cache_dir, index, scenario_active):
+    """Show labeled sample curves from the existing cache without computing."""
+    baselines = json.loads((Path(cache_dir) / "baselines.json").read_text(encoding="utf-8"))
+    baseline = deepcopy(baselines[index])
+    result = {"baseline": baseline, "seed": baseline.get("seed", 0)}
+    if scenario_active:
+        adjusted = deepcopy(baseline)
+        adjusted["sampled_target_possessions"] = baseline.get("sampled_possessions", 0)
+        for field in ("margin_histogram", "total_histogram"):
+            adjusted[field] = {int(bucket) + 5: count
+                               for bucket, count in adjusted[field].items()}
+        adjusted["margin_mean"] += 5
+        adjusted["total_mean"] += 5
+        adjusted["margin_p10"] += 5
+        adjusted["margin_p90"] += 5
+        adjusted["total_p10"] += 5
+        adjusted["total_p90"] += 5
+        result["scenario"] = adjusted
+    return dict(status="ready", model_version="UI preview · sample curves",
+                elapsed_seconds=0, result=result)
 
 
 def clock_text(seconds):
@@ -173,12 +205,17 @@ def render_remote_forecast(game, state, replay):
             st.caption("Trader adjustment starts at a later possession; showing baseline only.")
         else:
             st.caption("Trader adjustment has expired; showing baseline only.")
-    url = os.environ.get("GAME_MONITOR_SERVICE_URL", "")
-    token = os.environ.get("GAME_MONITOR_API_TOKEN", "")
-    forecast = update_forecast(
-        st.session_state, request,
-        lambda payload: post_forecast(url, token, payload),
-        lambda: get_forecast(url, token))
+    if os.environ.get("GAME_MONITOR_PREVIEW") == "1":
+        st.warning("UI PREVIEW: sample curves only. Trader controls do not run a simulation.")
+        forecast = preview_forecast(os.environ.get("GAME_MONITOR_CACHE", ".local/game-monitor"),
+                                    state["index"], "weights" in request)
+    else:
+        url = os.environ.get("GAME_MONITOR_SERVICE_URL", "")
+        token = os.environ.get("GAME_MONITOR_API_TOKEN", "")
+        forecast = update_forecast(
+            st.session_state, request,
+            lambda payload: post_forecast(url, token, payload),
+            lambda: get_forecast(url, token))
     if forecast["status"] == "pending":
         st.info(f"Simulating from confirmed possession {state['index'] + 1}...")
         if forecast.get("error"):
@@ -238,7 +275,9 @@ def render_remote_forecast(game, state, replay):
 def render_monitor(game, replay, states, baselines):
     if baselines is None:
         st.title("Game Monitoring + What-if Simulator")
-        st.caption("Recorded game replay · SimPy mock API feed · EMR forecast per confirmed start")
+        mode_label = ("UI preview with sample curves" if os.environ.get("GAME_MONITOR_PREVIEW") == "1"
+                      else "EMR forecast per confirmed start")
+        st.caption(f"Recorded game replay · SimPy mock API feed · {mode_label}")
     else:
         st.title("Game Monitoring")
         st.caption("Recorded game replay · SimPy mock API feed · One verified warehouse game")
@@ -433,11 +472,14 @@ def render_simulator(game, replay, states, baselines, model):
 
 def main():
     st.set_page_config(page_title="NBA Game Monitor", page_icon="🏀", layout="wide")
-    remote_mode = bool(os.environ.get("GAME_MONITOR_SERVICE_URL"))
-    default_cache = ".local/emr-monitor-replay" if remote_mode else ".local/game-monitor"
+    preview_mode = os.environ.get("GAME_MONITOR_PREVIEW") == "1"
+    remote_mode = preview_mode or bool(os.environ.get("GAME_MONITOR_SERVICE_URL"))
+    default_cache = ".local/game-monitor" if preview_mode else (
+        ".local/emr-monitor-replay" if remote_mode else ".local/game-monitor")
     cache_dir = os.environ.get("GAME_MONITOR_CACHE", default_cache)
     try:
-        game, replay, states, baselines, model = dashboard_data(cache_dir, remote_mode)
+        game, replay, states, baselines, model = dashboard_data(cache_dir, remote_mode,
+                                                               preview_mode)
     except (FileNotFoundError, ValueError, OSError) as error:
         st.error(f"Game snapshot unavailable: {error}")
         if remote_mode:

@@ -1,8 +1,11 @@
 """Dashboard request ownership without network or Streamlit."""
 
 import unittest
+from unittest.mock import Mock, patch
+from io import BytesIO
+import json
 
-from scripts.warehouse.emr_monitor_client import update_forecast
+from scripts.warehouse.emr_monitor_client import get_forecast, post_forecast, update_forecast
 
 
 def request(index, weights=None):
@@ -12,6 +15,29 @@ def request(index, weights=None):
 
 
 class ForecastClientTests(unittest.TestCase):
+    def test_s3_bridge_uses_request_and_response_objects(self):
+        storage = {}
+        client = Mock()
+
+        def put_object(**kwargs):
+            storage[kwargs["Key"]] = kwargs["Body"]
+
+        def get_object(**kwargs):
+            return {"Body": BytesIO(storage[kwargs["Key"]])}
+
+        client.put_object.side_effect = put_object
+        client.get_object.side_effect = get_object
+        payload = {**request(2), "request_id": "demo-request"}
+        with patch("boto3.Session") as session:
+            session.return_value.client.return_value = client
+            posted = post_forecast("s3://demo-bucket/monitor", "", payload)
+            self.assertEqual(posted["revision"], "demo-request")
+            self.assertEqual(json.loads(storage["monitor/requests/latest.json"]), payload)
+            storage["monitor/responses/latest.json"] = json.dumps(
+                {"status": "ready", "request_id": "demo-request"}).encode()
+            self.assertEqual(get_forecast("s3://demo-bucket/monitor", "")["status"],
+                             "ready")
+
     def test_one_request_per_state_and_adjustment(self):
         sent = []
         service = {"status": "pending", "revision": 1, "state_index": 0,

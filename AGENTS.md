@@ -1,16 +1,18 @@
 ﻿# Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-02**；最近决定与交接更新：**2026-12-02**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-03**；最近决定与交接更新：**2026-12-03**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
 每次读取本文件开始或恢复项目工作时，必须检查 [docs/handoffs/](docs/handoffs/) 的文件清单，并阅读与当前任务相关的最新交接文档。不能只依赖之前会话的记忆或本文件中的摘要。
 
-当前交接入口（更新于 2026-12-02；路径相对于仓库根目录）：
+当前交接入口（更新于 2026-12-03；路径相对于仓库根目录）：
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
-| 当前单场监控与模拟 | [SimPy 单场 mock feed 与 What-if 页面](docs/handoffs/2026-12-02-game-monitor-simpy.md) | 最新设计已确认：现有 S3 accepted+partial 可用回合、无 100,000 上限、EMR Spark 在线并行；每侧先试 10,000，未达 80% 截止门槛改测 1,000；当前代码仍是 100,000 样本与 250 条预计算基准，未实施新设计 |
+| EMR 终止后重启演示 | [500/侧监控页面独立启动手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md) | 旧集群已终止；终止后 S3 模型与脚本读回、本地 223 回合重建通过；新集群与页面启动顺序已记录 |
+| 当前 EMR 在线监控试验 | [单场模型、实测耗时与本地连接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) | 473 万赛前合格回合建模完成；500/侧演示成功但服务随旧集群终止；1× 回放暂停于 52/59，178/222 门槛未验收 |
+| 单场监控设计与早期实现 | [SimPy 单场 mock feed 与 What-if 页面](docs/handoffs/2026-12-02-game-monitor-simpy.md) | 设计决定仍有效；其“尚未运行 EMR”进度被 12 月 3 日交接替代 |
 | 当前 RAG 本地检索 | [本地建库、查询与后续资料](docs/handoffs/2026-12-01-local-vector-index.md) | 全量 12,762 向量完成；Streamlit 语义检索及 Atlas 原文展开实测通过；`gpt-6-luna` 带引用回答已完成真实端到端验收 |
 | 当前 RAG 语料与切分 | [双语 handout：采集、去重、切分与核验](docs/handoffs/2026-12-01-rag-corpus-and-chunking.md) | Atlas 已逐条读回 2,100 份文档、12,762 段；早期新增批次仍在本地，仓库交接继续按原主题使用 |
 | 当前全量历史仓库 | [EMR 全量常规赛验收与 S3 读取路径](docs/handoffs/2026-11-29-full-regular-season-warehouse.md) | 60,192 场审核，12,466,438 条常规赛事件，4,820,532 个入仓回合；100 场逐行对照通过 |
@@ -26,7 +28,9 @@
 - 开始报告进度或执行任务前，核对交接引用的实际代码、测试与日志；交接文档不是实施完成或云端验证的证明。
 - 后续新增、更新或重命名交接文档时，同步维护本表、日期和相关链接，并注明旧文档是否被替代。交接统一放在 `docs/handoffs/`，不重新建立 `documents/` 或另一个 `agent.md`。
 
-**当前阶段（2026-12-02 设计已确认、实施未完成）：** 11 月 29 日的 EMR 全量作业已在 S3 发布 4,820,532 个常规赛回合。下一版直接用 `accepted` 和 `partial` 中保留的全部合格赛前回合准备条件抽样模型，不设 100,000 随机上限；每确认起点在常驻 EMR Spark 应用中分布式模拟，基准与 Trader 场景各以 10,000 条路径为目标。对单场回放有下一起点的 222 个状态，至少 178 个（80%）须在下一起点前完成；10,000 未达标则两侧改测 1,000，历史范围不收窄，过期结果丢弃。用户要求先写逻辑和脚本，之后才启动 EMR 处理。现有演示仍只从 100,000 条抽样并预计算每起点 250 条路径，**不能称为新设计已实现**。见[最新单场交接](docs/handoffs/2026-12-02-game-monitor-simpy.md)。
+**当前阶段（2026-12-03 EMR 单场实测）：** Spark 已从 S3 既有回合仓库读取并准备 4,732,898 条合格赛前回合，不设 100,000 随机上限，且未预计算每回合预测。每侧 10,000 条完整剩余比赛路径从开场起点计算约 107 秒，不能满足比赛节奏；500/侧与 250/侧的热计算分别约 5.35 与 3.08 秒，但小样本抽样误差更大。已验证本地 S3 桥接双分布响应、本地 Streamlit 两页及真实 EMR 分布图。**用户要求暂停整场 1× 验收以亲自试页面；停于 52/59，178/222 门槛尚未验收。** 旧 EMR 集群现已终止，原 500/侧服务停止；S3 模型与脚本和本地 223 回合重建在终止后核验通过。见[12 月 3 日 EMR 实测交接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md)与[重启手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)。
+
+**EMR 重启交接（2026-12-03）：** 用户已终止旧集群，要求下次自行恢复相同 500/侧演示。现有模型、warehouse 和服务脚本均在 S3；本地 replay-only 缓存在旧集群终止后成功从 S3 重建。下次须新建 EMR、重新提交常驻服务 Step、使用新的 S3 bridge session，并在本地启动 Streamlit；旧集群 ID、旧 Step ID 与 RAM 缓存均不可复用。见[独立启动手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)。
 
 **2026-12-02 earlier feature branch checkpoint:** `feature/emr-online-monitor` first added draft full-history Spark model preparation, distributed path sampling, and a stale-result-safe monitor service. At that checkpoint, the offline suite passed 53 tests with one Spark fixture skipped because Java was absent; the dashboard still used the earlier cache flow. See the dated checkpoints in the single-game handoff.
 

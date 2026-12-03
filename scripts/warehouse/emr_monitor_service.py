@@ -12,6 +12,7 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 import time
+from urllib.parse import urlparse
 
 try:
     from scripts.warehouse.emr_simulation_engine import run_distributed
@@ -132,6 +133,49 @@ def make_handler(coordinator, token, game_id, model_version):
     return Handler
 
 
+def serve_s3_bridge(coordinator, location, game_id, model_version):
+    """Exchange current requests and results through IAM-protected S3 objects."""
+    import boto3
+    from botocore.exceptions import ClientError
+
+    parsed = urlparse(location)
+    if parsed.scheme != "s3" or not parsed.netloc or not parsed.path.strip("/"):
+        raise ValueError("--s3-bridge needs an S3 bucket and prefix")
+    bucket, prefix = parsed.netloc, parsed.path.strip("/").rstrip("/")
+    request_key = prefix + "/requests/latest.json"
+    response_key = prefix + "/responses/latest.json"
+    client = boto3.client("s3")
+
+    def latest_request():
+        try:
+            response = client.get_object(Bucket=bucket, Key=request_key)
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+                return None
+            raise
+        return json.load(response["Body"])
+
+    submitted = published = None
+    while True:
+        request = latest_request()
+        if request and request.get("request_id") != submitted:
+            if request.get("game_id") != game_id or request.get("model_version") != model_version:
+                raise ValueError("S3 request game or model version does not match service")
+            coordinator.submit(request)
+            submitted = request["request_id"]
+        snapshot = coordinator.snapshot()
+        current_id = snapshot.get("request_id")
+        if (snapshot["status"] in ("ready", "failed") and current_id != published
+                and request and request.get("request_id") == current_id):
+            body = {**snapshot, "revision": current_id, "game_id": game_id,
+                    "model_version": model_version}
+            client.put_object(Bucket=bucket, Key=response_key,
+                              Body=json.dumps(body).encode("utf-8"),
+                              ContentType="application/json")
+            published = current_id
+        time.sleep(0.5)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, help="Versioned output prefix from model builder")
@@ -139,15 +183,26 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--paths-per-side", type=int, default=10000)
     parser.add_argument("--partitions", type=int, default=32)
+    parser.add_argument("--s3-bridge", help="S3 request/response prefix for a private cluster")
     args = parser.parse_args()
     token = os.environ.get("GAME_MONITOR_API_TOKEN")
-    if not token:
+    if not token and not args.s3_bridge:
         raise ValueError("Set GAME_MONITOR_API_TOKEN in the service environment")
     from pyspark.sql import SparkSession
     spark = SparkSession.builder.appName("NBA possession-triggered monitor").getOrCreate()
     manifest = json.loads(spark.read.text(args.model.rstrip("/") + "/manifest").first().value)
-    pool_rows = [row.asDict() for row in spark.read.parquet(
-        args.model.rstrip("/") + "/outcome_pool").collect()]
+    from pyspark.sql import functions as F
+    game = (spark.read.parquet(manifest["source"].rstrip("/") + "/dim_game")
+            .where(F.col("game_id") == manifest["game_id"])
+            .select(F.col("home_team_id").cast("long").alias("home_team_id"),
+                    F.col("away_team_id").cast("long").alias("away_team_id")).first())
+    if game is None:
+        raise ValueError("Model game is missing from the source warehouse")
+    game_teams = (int(game.home_team_id), int(game.away_team_id))
+    pool = spark.read.parquet(args.model.rstrip("/") + "/outcome_pool")
+    pool = pool.where((F.col("group_type") != "team")
+                      | F.col("team_id").isin(*game_teams))
+    pool_rows = [row.asDict() for row in pool.collect()]
     if not pool_rows:
         raise ValueError("Outcome pool is empty")
     broadcast = spark.sparkContext.broadcast(pool_rows)
@@ -167,15 +222,22 @@ def main():
     coordinator = MonitorCoordinator(
         run, cancel_running=lambda revision: spark.sparkContext.cancelJobGroup(
             f"monitor-{revision}"))
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(
-        coordinator, token, manifest["game_id"], manifest["model_version"]))
-    print(json.dumps(dict(host=args.host, port=args.port,
-                          game_id=manifest["game_id"], model_version=manifest["model_version"],
-                          paths_per_side=args.paths_per_side)))
     try:
-        server.serve_forever()
+        if args.s3_bridge:
+            print(json.dumps(dict(s3_bridge=args.s3_bridge,
+                                  game_id=manifest["game_id"],
+                                  model_version=manifest["model_version"],
+                                  paths_per_side=args.paths_per_side)), flush=True)
+            serve_s3_bridge(coordinator, args.s3_bridge,
+                            manifest["game_id"], manifest["model_version"])
+        else:
+            server = ThreadingHTTPServer((args.host, args.port), make_handler(
+                coordinator, token, manifest["game_id"], manifest["model_version"]))
+            try:
+                server.serve_forever()
+            finally:
+                server.server_close()
     finally:
-        server.server_close()
         coordinator.close()
         broadcast.unpersist()
         spark.stop()

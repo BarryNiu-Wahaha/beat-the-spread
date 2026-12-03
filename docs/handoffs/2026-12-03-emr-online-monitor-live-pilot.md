@@ -1,5 +1,7 @@
 # EMR online monitor: single-game live pilot (2026-12-03)
 
+> Local script paths were reorganized later on 2026-12-03. The S3 scripts and measured pilot were not changed. Current paths and test evidence: [script layout handoff](2026-12-03-script-responsibility-layout.md).
+
 ## Scope and status
 
 - Cluster `j-0216127XF1HMCQ1D7IU` in `us-east-1`: EMR 7.14.0, one `m4.xlarge` Primary and one `m4.xlarge` Core, both private. The user created the cluster; this work did not provision another one. Do not equate this with multi-worker scaling evidence.

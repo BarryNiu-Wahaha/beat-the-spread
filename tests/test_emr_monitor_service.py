@@ -4,7 +4,7 @@ from threading import Event
 import time
 import unittest
 
-from scripts.warehouse.emr_monitor_service import MonitorCoordinator
+from scripts.game_monitor.emr_monitor_service import MonitorCoordinator
 
 
 class MonitorCoordinatorTests(unittest.TestCase):

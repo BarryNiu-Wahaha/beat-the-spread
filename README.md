@@ -10,14 +10,14 @@ The first game candidate had a malformed event/clock boundary despite an `accept
 
 Each historical game receives a pregame demonstration weight: a three-year recency half-life (with a 0.1 floor), multiplied by 1.5 for each team shared with the replay game. Every possession from that historical game carries the same base weight. Conditional state selection and the trader's five controls then refine the draw; both baseline and adjusted runs use the same base weights. This rule is a transparent heuristic, pending date-split backtesting and calibration.
 
-**Current target gap:** The user has specified 10,000 full remaining-game simulations and a final-outcome distribution after every confirmed possession, using the full eligible pregame history. The current monitor displays 250-path baselines precomputed from a 100,000-possession reservoir; it does not meet that target. The full raw play-by-play data was processed by Spark to build the S3 warehouse, but it is not scanned on each dashboard update. See the [latest handoff](docs/handoffs/2026-12-02-game-monitor-simpy.md).
+**Current target gap:** The EMR model now includes 4,732,898 eligible pregame possessions from the full S3 warehouse. A 10,000-path-per-side opening forecast took about 107 seconds of computation on the tested cluster, so the pilot used 500 paths per side. The full 178/222 one-times-speed deadline gate was paused and remains unverified; the old cluster has been terminated. The default local mode still uses its earlier cached baseline. See the [latest pilot handoff](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md).
 
 Prepare and run from the repository root, using the existing school AWS profile (refresh SSO first if needed):
 
 ```powershell
 aws sso login --profile 699092321599_msba-699092321599-student-role
-python scripts/warehouse/prepare_game_monitor.py --aws-profile 699092321599_msba-699092321599-student-role
-python -m streamlit run scripts/warehouse/game_dashboard.py
+python scripts/game_monitor/prepare_game_monitor.py --aws-profile 699092321599_msba-699092321599-student-role
+python -m streamlit run scripts/game_monitor/game_dashboard.py
 ```
 
 The third navigation entry opens the existing Research & Review page, labeled retrospective because its current search can return documents published after this replay. A hypothetical home spread defaults to `-6.5`; no historical market spread is claimed. Adjustments remain in the browser session pending the team's operational database integration.
@@ -60,7 +60,9 @@ requirements.txt        Python packages used by the current scripts
 .env.example            Variable names only; no credentials
 scripts/                Runnable project code grouped by responsibility
   data_ingestion/       Source inspection, collection and database loading
-  warehouse/            MySQL/Spark warehouse extraction and reconstruction
+  warehouse/            RDS/SQL/Spark ETL that builds the S3 warehouse
+  simulation/           Model preparation and complete-game path simulation
+  game_monitor/         Replay, EMR forecast service, dashboard and pace trial
   RAG/                  Chunking, vector indexing and Research & Review UI
 data/
   raw/                  Original NBA SQLite (and downloaded PDFs when available)
@@ -119,7 +121,7 @@ Run commands from the project root. The historical warehouse pipeline uses these
 - [extract_regular_season_data.py](scripts/warehouse/extract_regular_season_data.py) extracts regular-season inputs and writes the source manifest.
 - [run_emr_regular_season_warehouse.py](scripts/warehouse/run_emr_regular_season_warehouse.py) runs the Spark reconstruction, writes warehouse tables and checks them against the reference batch. It uses the [shared possession rules](scripts/warehouse/possession_reconstruction.py).
 
-The draft EMR monitor flow is documented in [scripts/README.md](scripts/README.md): Spark prepares a full eligible historical outcome pool once, a long-lived service runs a fresh baseline and any active Trader scenario at each confirmed possession, and the Streamlit EMR mode shows game state, controls, and distribution plots together. The service is not yet deployed or latency-validated; the default local dashboard still uses its earlier cached demo flow.
+The EMR monitor flow is documented in [scripts/README.md](scripts/README.md): Spark prepared a full eligible historical outcome pool once, a long-lived service ran fresh baseline and active Trader scenario paths, and the Streamlit EMR mode displayed game state, controls, and distribution plots together. The previous cluster has been terminated; the [restart runbook](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md) describes how to restore the 500-path demo from the saved S3 model. The full 1x deadline gate remains unverified.
 
 The following scripts support source inspection, migration and collection.
 

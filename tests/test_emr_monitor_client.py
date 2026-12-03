@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 from io import BytesIO
 import json
 
-from scripts.warehouse.emr_monitor_client import get_forecast, post_forecast, update_forecast
+from scripts.game_monitor.emr_monitor_client import get_forecast, post_forecast, update_forecast
 
 
 def request(index, weights=None):

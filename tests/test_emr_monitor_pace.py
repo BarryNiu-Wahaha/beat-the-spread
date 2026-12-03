@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.warehouse.measure_emr_monitor_pace import run_deadline_replay
+from scripts.game_monitor.measure_emr_monitor_pace import run_deadline_replay
 
 
 class FakeClock:

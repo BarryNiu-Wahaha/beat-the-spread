@@ -5,19 +5,19 @@ import json
 import math
 import os
 from pathlib import Path
+import sys
 import time
 from copy import deepcopy
 
 import streamlit as st
 
-try:
-    from scripts.warehouse.game_simulation import MODEL_VERSION, SampleModel, replay_states, simulate_remaining
-    from scripts.warehouse.prepare_game_monitor import load_replay_snapshot, load_snapshot
-    from scripts.warehouse.emr_monitor_client import get_forecast, post_forecast, update_forecast
-except ModuleNotFoundError:
-    from game_simulation import MODEL_VERSION, SampleModel, replay_states, simulate_remaining
-    from prepare_game_monitor import load_replay_snapshot, load_snapshot
-    from emr_monitor_client import get_forecast, post_forecast, update_forecast
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.simulation.game_simulation import MODEL_VERSION, SampleModel, replay_states, simulate_remaining
+from scripts.game_monitor.prepare_game_monitor import load_replay_snapshot, load_snapshot
+from scripts.game_monitor.emr_monitor_client import get_forecast, post_forecast, update_forecast
 
 
 PAGES = ("Game Monitoring", "What-if Simulator", "Research & Review")
@@ -483,10 +483,10 @@ def main():
     except (FileNotFoundError, ValueError, OSError) as error:
         st.error(f"Game snapshot unavailable: {error}")
         if remote_mode:
-            st.code("python scripts/warehouse/prepare_game_monitor.py --replay-only "
+            st.code("python scripts/game_monitor/prepare_game_monitor.py --replay-only "
                     "--destination .local/emr-monitor-replay")
         else:
-            st.code("python scripts/warehouse/prepare_game_monitor.py --aws-profile YOUR_PROFILE")
+            st.code("python scripts/game_monitor/prepare_game_monitor.py --aws-profile YOUR_PROFILE")
         return
     st.session_state.setdefault("replay_index", 0)
     st.session_state["replay_index"] = min(st.session_state["replay_index"], len(replay))

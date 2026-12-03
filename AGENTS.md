@@ -1,6 +1,6 @@
 ﻿# Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-03**；最近决定与交接更新：**2026-12-03**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-03**；最近决定与交接更新：**2026-12-03（脚本职责目录整理）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
@@ -10,6 +10,7 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
+| 当前脚本职责目录 | [Warehouse、Simulation 与 Game Monitor 源码路径](docs/handoffs/2026-12-03-script-responsibility-layout.md) | 用户确认三个同级目录；已调整本地源码、imports、测试与启动说明；不改变已发布 S3 作业 |
 | EMR 终止后重启演示 | [500/侧监控页面独立启动手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md) | 旧集群已终止；终止后 S3 模型与脚本读回、本地 223 回合重建通过；新集群与页面启动顺序已记录 |
 | 当前 EMR 在线监控试验 | [单场模型、实测耗时与本地连接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) | 473 万赛前合格回合建模完成；500/侧演示成功但服务随旧集群终止；1× 回放暂停于 52/59，178/222 门槛未验收 |
 | 单场监控设计与早期实现 | [SimPy 单场 mock feed 与 What-if 页面](docs/handoffs/2026-12-02-game-monitor-simpy.md) | 设计决定仍有效；其“尚未运行 EMR”进度被 12 月 3 日交接替代 |
@@ -240,6 +241,11 @@ python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/coll
 
 ## 12. 下一步与本次整理记录
 
+### 2026-12-03 Warehouse / Simulation / Game Monitor 脚本整理
+
+- 用户确认在 `scripts/` 下使用三个同级目录。历史 ETL、回合重建、MySQL/EMR pilot 保留在 `warehouse/`；EMR 模型和路径模拟移至 `simulation/`；单场回放、EMR 服务与客户端、Streamlit 页面和 1× 节奏脚本移至 `game_monitor/`。文件名和已发布 S3 对象 basename 不变，未连接或修改云端。
+- 本地 imports、测试引用、README、当前启动手册与交接命令已同步。`D:/Miniconda3/envs/msba/python.exe -m unittest discover -s tests -v`：运行 67 项，66 项通过，1 项因本地缺 Java 跳过。下一次启动仍按[独立重启手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)创建新 EMR；178/222 的完整 1× 验收仍未完成。完整路径对照见[目录交接](docs/handoffs/2026-12-03-script-responsibility-layout.md)。
+
 ### 2026-12-02 Game Monitoring / SimPy 单场演示
 
 - 已核对现行 S3 全量仓库审计与本地游戏快照：`0022201224`（2023-04-09，马刺客场对独行侠）为 `accepted` 且回合时钟有序、得分相符的整场常规赛，223 个回合，终场独行侠 117、马刺 138。原拟 `0022201230` 虽标记 `accepted`，却有一条事件/时钟倒序回合，故不用于精确回放。
@@ -247,7 +253,7 @@ python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/coll
 
 ### 2026-12-02 scripts 目录与命名整理
 
-- 可执行代码按职责统一放入 `scripts/data_ingestion/`、`scripts/warehouse/` 和 `scripts/RAG/`；warehouse 文件采用动作、对象与运行范围明确的名称。
+- 可执行代码按职责放入 `scripts/data_ingestion/`、`scripts/warehouse/`、`scripts/simulation/`、`scripts/game_monitor/` 和 `scripts/RAG/`。`warehouse/` 只负责历史 RDS/SQL/Spark ETL 和 S3 仓库；`simulation/` 负责模型构建和模拟路径；`game_monitor/` 负责单场回放、服务、页面及节奏验收。见[目录交接](docs/handoffs/2026-12-03-script-responsibility-layout.md)。
 - README、测试、当前 handoff、脚本内部运行示例和 `.gitignore` 同步使用新路径；本次只整理结构与引用，不改变 ETL、回合重建、RAG 或采集行为。
 
 ### 2026-11-29 EMR 跨赛季 100 场

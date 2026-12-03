@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.warehouse.emr_simulation_engine import (CompactModel, run_distributed,
+from scripts.simulation.emr_simulation_engine import (CompactModel, run_distributed,
                                                      run_paths, summarize)
 
 

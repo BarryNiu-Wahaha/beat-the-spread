@@ -2,7 +2,7 @@
 
 import unittest
 
-from scripts.warehouse.game_simulation import precompute_baselines, replay_states, simulate_remaining
+from scripts.simulation.game_simulation import precompute_baselines, replay_states, simulate_remaining
 
 
 GAME = dict(home_team_id=1, away_team_id=2, home_final=2, away_final=3)

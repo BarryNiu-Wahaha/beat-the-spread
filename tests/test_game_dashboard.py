@@ -11,7 +11,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from streamlit.testing.v1 import AppTest
 
-from scripts.warehouse.game_dashboard import (_histogram_rows, build_forecast_request,
+from scripts.game_monitor.game_dashboard import (_histogram_rows, build_forecast_request,
                                                set_playback, tick_playback)
 
 
@@ -136,7 +136,7 @@ class DashboardTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_monitor_step_is_kept_when_opening_simulator(self):
-        script = Path(__file__).resolve().parents[1] / "scripts/warehouse/game_dashboard.py"
+        script = Path(__file__).resolve().parents[1] / "scripts/game_monitor/game_dashboard.py"
         app = AppTest.from_file(str(script)).run(timeout=15)
         self.assertFalse(app.exception)
         self.assertIn("Game Monitoring", [x.value for x in app.title])
@@ -158,7 +158,7 @@ class DashboardTests(unittest.TestCase):
         self.assertNotIn("Baseline vs trader scenario", [x.value for x in app.subheader])
 
     def test_research_entry_is_marked_retrospective(self):
-        script = Path(__file__).resolve().parents[1] / "scripts/warehouse/game_dashboard.py"
+        script = Path(__file__).resolve().parents[1] / "scripts/game_monitor/game_dashboard.py"
         app = AppTest.from_file(str(script)).run(timeout=15)
         app.sidebar.radio[0].set_value("Research & Review").run(timeout=15)
         self.assertFalse(app.exception)
@@ -169,7 +169,7 @@ class DashboardTests(unittest.TestCase):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         del manifest["baseline_runs"]
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-        script = Path(__file__).resolve().parents[1] / "scripts/warehouse/game_dashboard.py"
+        script = Path(__file__).resolve().parents[1] / "scripts/game_monitor/game_dashboard.py"
         app = AppTest.from_file(str(script)).run(timeout=15)
         self.assertTrue(any("snapshot unavailable" in item.value for item in app.error))
 
@@ -205,11 +205,11 @@ class DashboardTests(unittest.TestCase):
                         model_version="emr_conditional_v1", elapsed_seconds=.5,
                         result=result)
 
-        script = Path(__file__).resolve().parents[1] / "scripts/warehouse/game_dashboard.py"
+        script = Path(__file__).resolve().parents[1] / "scripts/game_monitor/game_dashboard.py"
         with patch.dict(os.environ, {"GAME_MONITOR_SERVICE_URL": "http://example.invalid",
                                      "GAME_MONITOR_API_TOKEN": "test-token"}), \
-             patch("scripts.warehouse.emr_monitor_client.post_forecast", side_effect=post), \
-             patch("scripts.warehouse.emr_monitor_client.get_forecast", side_effect=lambda *_: forecast()):
+             patch("scripts.game_monitor.emr_monitor_client.post_forecast", side_effect=post), \
+             patch("scripts.game_monitor.emr_monitor_client.get_forecast", side_effect=lambda *_: forecast()):
             app = AppTest.from_file(str(script)).run(timeout=15)
             self.assertFalse(app.exception)
             self.assertEqual(service["revision"], 1)
@@ -226,7 +226,7 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(service["revision"], 3)
 
     def test_combined_page_can_be_previewed_without_emr(self):
-        script = Path(__file__).resolve().parents[1] / "scripts/warehouse/game_dashboard.py"
+        script = Path(__file__).resolve().parents[1] / "scripts/game_monitor/game_dashboard.py"
         with patch.dict(os.environ, {"GAME_MONITOR_PREVIEW": "1"}):
             app = AppTest.from_file(str(script)).run(timeout=15)
             self.assertFalse(app.exception)

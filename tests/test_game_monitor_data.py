@@ -8,7 +8,7 @@ import unittest
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from scripts.warehouse.prepare_game_monitor import (historical_game_weight,
+from scripts.game_monitor.prepare_game_monitor import (historical_game_weight,
     load_replay_snapshot, load_snapshot, prepare_replay_snapshot, prepare_snapshot)
 
 

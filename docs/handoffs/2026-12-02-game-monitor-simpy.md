@@ -74,8 +74,8 @@ From the repository root with the project Python environment:
 
 ```powershell
 aws sso login --profile 699092321599_msba-699092321599-student-role
-python scripts/warehouse/prepare_game_monitor.py --aws-profile 699092321599_msba-699092321599-student-role --destination .local/game-monitor
-python -m streamlit run scripts/warehouse/game_dashboard.py
+python scripts/game_monitor/prepare_game_monitor.py --aws-profile 699092321599_msba-699092321599-student-role --destination .local/game-monitor
+python -m streamlit run scripts/game_monitor/game_dashboard.py
 python -m unittest tests.test_game_monitor_data tests.test_game_simulation tests.test_game_dashboard -v
 ```
 

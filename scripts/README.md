@@ -25,13 +25,24 @@ Historical warehouse extraction, reconstruction, and validation.
 - `run_emr_regular_season_warehouse.py`: build and verify the full regular-season warehouse on EMR.
 - `run_emr_pilot_warehouse.py`: build and verify the single-game EMR pilot.
 - `pilot_possession_query.sql`: Spark SQL used by the single-game pilot.
-- `prepare_game_monitor.py`: validate the single replay game. `--replay-only` saves only game/replay state for EMR mode; the legacy default also prepares local samples and cached baselines.
-- `game_simulation.py`: SimPy mock feed and conditional Monte Carlo remaining-game engine.
-- `build_emr_simulation_model.py`: Spark preparation from the existing S3 possession warehouse into a versioned, weighted outcome pool; no 100,000-row reservoir or precomputed forecasts.
+
+## `simulation/`
+
+Model preparation and complete-game path simulation using the existing S3 possession warehouse.
+
+- `game_simulation.py`: SimPy mock feed and local conditional Monte Carlo remaining-game engine.
+- `build_emr_simulation_model.py`: Spark preparation into a versioned, weighted outcome pool; no 100,000-row reservoir or precomputed forecasts.
 - `emr_simulation_engine.py`: independent complete-game path simulation and Spark partition execution.
+
+## `game_monitor/`
+
+Single-game replay, forecast service and client, Streamlit dashboard, and timing trial.
+
+- `prepare_game_monitor.py`: validate the single replay game. `--replay-only` saves only game/replay state for EMR mode; the legacy default also prepares local samples and cached baselines.
 - `emr_monitor_service.py` / `emr_monitor_client.py`: private, possession-triggered request service and dashboard client. Newer states supersede older results.
 - `measure_emr_monitor_pace.py`: later replay-trial script; sends one real request per confirmed start at 1x game-clock pace and records whether at least 178 of 222 evaluable starts finish before the next start.
 - `game_dashboard.py`: Streamlit app. EMR mode combines monitoring, Trader controls, and distribution curves on one page; legacy mode retains its separate pages.
+- `demo_game_scenario.json`: example Trader scenario for the pace trial.
 
 The single-game model was prepared on cluster `j-0216127XF1HMCQ1D7IU` on 2026-12-03 from the existing S3 warehouse at `s3://draftkings-datalake/nba-sim/warehouse/regular-season/regular-20261129-mx2nzjyg`. Its manifest records 4,732,898 eligible pregame possessions, including accepted and retained partial games, with no 100,000-row cap. The model is at `s3://draftkings-datalake/nba-sim/simulation/models/0022201224/emr_conditional_v1-20261203`. The cluster has only private IP addresses, so the local dashboard uses an IAM-protected S3 request/response prefix. The service keeps the filtered runtime model in memory and Spark executors simulate the paths. The 10,000-per-side trial took 106.8 seconds of computation from the opening state; the full 1x replay gate remains unmeasured. Use the [EMR restart runbook](../docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md) after cluster termination; the [pilot handoff](../docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) preserves the measured results.
 
@@ -43,13 +54,13 @@ To inspect the combined page layout now using the existing local game cache, run
 
 ```powershell
 $env:GAME_MONITOR_PREVIEW = '1'
-python -m streamlit run scripts/warehouse/game_dashboard.py
+python -m streamlit run scripts/game_monitor/game_dashboard.py
 ```
 
 After the service is available, a fresh full 1x timing trial can be run with a saved Trader scenario JSON (team, five weights, horizon, and hypothetical spread). It takes roughly one game-clock-length replay. The earlier trial was stopped for manual demo at 52/59 on-time starts, so the full 178/222 gate remains unmeasured:
 
 ```powershell
-python scripts/warehouse/measure_emr_monitor_pace.py --scenario-file scripts/warehouse/demo_game_scenario.json --expected-paths 500 --output .local/emr-monitor-replay/pace-report.json
+python scripts/game_monitor/measure_emr_monitor_pace.py --scenario-file scripts/game_monitor/demo_game_scenario.json --expected-paths 500 --output .local/emr-monitor-replay/pace-report.json
 ```
 
 The report records each start's observed result, path counts and next-start deadline. The last start has no next-start deadline and is excluded from the 178/222 gate. If 500 fails, the measured 250-per-side budget is the next speed trial; it has greater Monte Carlo noise, so show its path count clearly.

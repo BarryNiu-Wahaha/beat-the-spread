@@ -10,13 +10,15 @@ import json
 import math
 import os
 from pathlib import Path
+import sys
 import time
 
-try:
-    from scripts.warehouse.emr_monitor_client import (get_forecast, post_forecast,
-                                                      update_forecast)
-except ModuleNotFoundError:
-    from emr_monitor_client import get_forecast, post_forecast, update_forecast
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.game_monitor.emr_monitor_client import (get_forecast, post_forecast,
+                                                     update_forecast)
 
 
 def run_deadline_replay(states, make_request, send, poll,
@@ -90,14 +92,9 @@ def main():
     token = os.environ.get("GAME_MONITOR_API_TOKEN")
     if not url or (not url.startswith("s3://") and not token):
         raise ValueError("Set GAME_MONITOR_SERVICE_URL and, for HTTP, GAME_MONITOR_API_TOKEN")
-    try:
-        from scripts.warehouse.game_dashboard import EMR_MODEL_VERSION, build_forecast_request
-        from scripts.warehouse.game_simulation import replay_states
-        from scripts.warehouse.prepare_game_monitor import load_replay_snapshot
-    except ModuleNotFoundError:
-        from game_dashboard import EMR_MODEL_VERSION, build_forecast_request
-        from game_simulation import replay_states
-        from prepare_game_monitor import load_replay_snapshot
+    from scripts.game_monitor.game_dashboard import EMR_MODEL_VERSION, build_forecast_request
+    from scripts.simulation.game_simulation import replay_states
+    from scripts.game_monitor.prepare_game_monitor import load_replay_snapshot
 
     game, replay = load_replay_snapshot(args.cache)
     states = replay_states(game, replay)[:-1]

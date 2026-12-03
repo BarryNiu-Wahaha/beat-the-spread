@@ -7,7 +7,7 @@ import unittest
 
 from pyspark.sql import SparkSession
 
-from scripts.warehouse.build_emr_simulation_model import aggregate_pools, prepare_historical_rows
+from scripts.simulation.build_emr_simulation_model import aggregate_pools, prepare_historical_rows
 
 
 class ModelBuilderTests(unittest.TestCase):

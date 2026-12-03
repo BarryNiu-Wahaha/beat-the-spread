@@ -1,5 +1,7 @@
 # Restart the 500-path EMR game monitor
 
+Local source files are now split by responsibility: `scripts/warehouse/` creates the S3 warehouse, `scripts/simulation/` holds the model builder and path engines, and `scripts/game_monitor/` holds replay preparation, the service, dashboard, and pace trial. The saved S3 job objects below retain their original basenames and are unchanged by this local layout update. See the [script layout handoff](2026-12-03-script-responsibility-layout.md).
+
 This runbook reproduces the working **single-game dashboard** after the current EMR cluster is terminated. Run the PowerShell commands from the repository root (`D:\Downloads\BIG_DATA\Project` on the tested laptop). The first page combines Game Monitoring and What-if Simulator; the second is Research & Review. A confirmed replay possession triggers a fresh remaining-game forecast: **500 baseline paths**, plus **500 Trader scenario paths** when a scenario is active. Each path simulates all remaining possessions through the final score.
 
 On the tested one-Core cluster, one idle-separated local request took 19.11 seconds and the immediately following request took 6.41 seconds end to end. These are observations, not a guaranteed latency on a replacement cluster. The full 178/222 live-pace gate was not completed.
@@ -97,16 +99,18 @@ The service Step should remain `RUNNING` while the dashboard is usable; it is a 
 The replay cache is a local copy of the observed **one game**, not a 100,000-row historical sample and not precomputed forecasts. The command below regenerates it from the S3 warehouse after any laptop restart. Use the **same `$Bridge`** printed in step 3; if opening a new PowerShell, reassign `$Profile`, `$Region`, `$Python`, then recover `$Bridge` with `$Bridge = Get-Content .local/emr-monitor-replay/bridge.txt`.
 
 ```powershell
-& $Python scripts/warehouse/prepare_game_monitor.py --replay-only --aws-profile $Profile --destination .local/emr-monitor-replay
+& $Python scripts/game_monitor/prepare_game_monitor.py --replay-only --aws-profile $Profile --destination .local/emr-monitor-replay
 $env:AWS_PROFILE = $Profile
 $env:GAME_MONITOR_SERVICE_URL = $Bridge
 Remove-Item Env:GAME_MONITOR_PREVIEW -ErrorAction SilentlyContinue
-& $Python -m streamlit run scripts/warehouse/game_dashboard.py --server.port 8504
+& $Python -m streamlit run scripts/game_monitor/game_dashboard.py --server.port 8504
 ```
 
 Open `http://127.0.0.1:8504` in your browser. The terminal should stay open while Streamlit runs. If port 8504 is occupied by an earlier Streamlit process, stop that process with Ctrl+C in its terminal or choose another port in the command. The first page should be **Game Monitoring + Simulator**; the second should be **Research & Review**. There must be no `UI PREVIEW` banner. Choose a possession or Auto play, set the five weights, and click **Run comparison**. The chart label should say **500 baseline paths + 500 scenario paths** when the scenario is active. Without a scenario it should show 500 baseline paths. The first request after EMR starts can be slower than later warm requests; short real possessions may expire before results return, in which case the page discards the old forecast.
 
 The S3 bridge uses the AWS profile's IAM access; it does not require `GAME_MONITOR_API_TOKEN`. If you change **only** `game_dashboard.py` or other local UI code later, restart Streamlit to see the change; the same saved model and running EMR service can continue. If you change `emr_monitor_service.py` or `emr_simulation_engine.py`, upload the new files to a fresh S3 jobs prefix and submit a new service Step. Do not overwrite the tested `emr-online-monitor-20261203/` scripts when keeping this pilot reproducible.
+
+For a future upload, the local service source is `scripts/game_monitor/emr_monitor_service.py`; the engine and model builder sources are `scripts/simulation/emr_simulation_engine.py` and `scripts/simulation/build_emr_simulation_model.py`. Keep their S3 object basenames as shown in the Step commands.
 
 For a quick technical check after a page request, use this in another PowerShell with the same variables:
 

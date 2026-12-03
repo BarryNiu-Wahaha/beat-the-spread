@@ -10,12 +10,18 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import sys
 from threading import Lock
 import time
 from urllib.parse import urlparse
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 try:
-    from scripts.warehouse.emr_simulation_engine import run_distributed
+    from scripts.simulation.emr_simulation_engine import run_distributed
 except ModuleNotFoundError:
     from emr_simulation_engine import run_distributed
 

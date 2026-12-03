@@ -6,16 +6,18 @@ import json
 import os
 from pathlib import Path
 import random
+import sys
 
 import pyarrow as pa
 import pyarrow.dataset as ds
 import pyarrow.fs as fs
 import pyarrow.parquet as pq
 
-try:
-    from scripts.warehouse.game_simulation import MODEL_VERSION
-except ModuleNotFoundError:
-    from game_simulation import MODEL_VERSION
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.simulation.game_simulation import MODEL_VERSION
 
 
 SOURCE = "s3://draftkings-datalake/nba-sim/warehouse/regular-season/regular-20261129-mx2nzjyg"
@@ -283,10 +285,7 @@ def main():
                                                  args.game_id), indent=2))
         return
     manifest = prepare_snapshot(args.source, args.destination, args.game_id, args.sample_cap)
-    try:
-        from scripts.warehouse.game_simulation import precompute_baselines
-    except ModuleNotFoundError:
-        from game_simulation import precompute_baselines
+    from scripts.simulation.game_simulation import precompute_baselines
     game, replay, samples = load_snapshot(args.destination)
     baselines = precompute_baselines(game, replay, samples, runs=args.baseline_runs)
     _write_json(args.destination / "baselines.json", baselines)

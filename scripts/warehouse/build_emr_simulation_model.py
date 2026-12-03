@@ -106,10 +106,14 @@ def main():
     eligible = rows.count()
     if eligible == 0:
         raise ValueError("No valid pregame possessions for model")
+    status_counts = {row["audit_status"]: row["count"] for row in
+                     rows.groupBy("audit_status").count().collect()}
     pools = aggregate_pools(rows)
     pools.write.mode("errorifexists").parquet(output + "/outcome_pool")
+    pool_count = spark.read.parquet(output + "/outcome_pool").count()
     report = dict(model_version=MODEL_VERSION, game_id=args.game_id, source=source,
-                  eligible_possessions=eligible, outcome_pool_rows=pools.count(),
+                  eligible_possessions=eligible, outcome_pool_rows=pool_count,
+                  eligible_by_audit_status=status_counts,
                   included_audit_statuses=["accepted", "partial"],
                   sample_cap=None, baseline_precomputed=False,
                   game_weight_rule="3-year recency half-life, 0.1 floor, 1.5 per shared team")

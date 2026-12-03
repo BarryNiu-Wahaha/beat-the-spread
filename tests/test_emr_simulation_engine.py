@@ -59,6 +59,15 @@ class CompactEngineTests(unittest.TestCase):
         self.assertTrue(all(row["total"] == 99 for row in first))
         self.assertEqual(summarize(first, -6.5)["runs"], 10)
 
+    def test_reports_realized_trader_feature_rates_with_denominator(self):
+        model = CompactModel([pool_row("all", points=2, duration=10, count=100)])
+        state = {**STATE, "clock": 10}
+        summary = summarize(run_paths(model, state, {}, 1, seed=42,
+                                      path_ids=range(3)), -6.5)
+        self.assertEqual(summary["sampled_target_possessions"], 3)
+        self.assertEqual(summary["sampled_rates"]["2pt"], 1.0)
+        self.assertEqual(summary["sampled_mean_duration"], 10.0)
+
     def test_distributed_batches_merge_exact_path_counts(self):
         class Broadcast:
             def __init__(self, value):

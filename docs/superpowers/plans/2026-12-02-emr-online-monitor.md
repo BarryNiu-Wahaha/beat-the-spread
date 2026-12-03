@@ -47,13 +47,14 @@
 
 **Files:** Create `scripts/warehouse/emr_monitor_service.py`; modify `scripts/warehouse/game_dashboard.py`; test `tests/test_emr_monitor_service.py`, `tests/test_game_dashboard.py`.
 
-- [ ] Write failing tests for one new request per confirmed state, no per-state precomputation, pending/failed/stale response handling, and baseline/scenario plot labels.
-- [ ] Implement a long-lived EMR Spark application with a documented private request protocol, and make the dashboard request and poll the current state only.
-- [ ] Verify with tiny fake service fixtures; do not start EMR or run the 223-state real replay now.
+- [x] Write failing tests for one new request per confirmed state, replay-only preparation, pending/failed/stale response handling, and baseline/scenario plot labels.
+- [x] Implement a long-lived EMR Spark application with a private request protocol, and make the dashboard request and poll the current state only.
+- [x] Verify with tiny fake service fixtures; do not start EMR or run the 223-state real replay now.
 
 ### Task 4: Documentation and review
 
 **Files:** `README.md`, `AGENTS.md`, `docs/handoffs/2026-12-02-game-monitor-simpy.md`, `scripts/README.md`.
 
-- [ ] Document the preparation command, runtime command, private connectivity, version checks, and honest unmeasured latency.
-- [ ] Run focused/full offline tests, compile checks, `git diff --check`, and a fresh code review. Record what is implemented versus awaiting EMR validation.
+- [x] Document the preparation command, runtime command, private connectivity, version checks, and honest unmeasured latency.
+- [x] Write a 1x replay timing harness that checks the next-start deadline and 178/222 gate without running it yet.
+- [x] Run focused/full offline tests, compile checks, `git diff --check`, and a fresh code review. Record what is implemented versus awaiting EMR validation.

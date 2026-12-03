@@ -13,7 +13,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 import time
 
-from scripts.warehouse.emr_simulation_engine import run_distributed
+try:
+    from scripts.warehouse.emr_simulation_engine import run_distributed
+except ModuleNotFoundError:
+    from emr_simulation_engine import run_distributed
 
 
 class MonitorCoordinator:
@@ -27,24 +30,32 @@ class MonitorCoordinator:
         self.revision = 0
         self.future = None
         self.current = dict(status="idle", revision=0)
+        self.requests = {}
 
     def submit(self, request):
         if not isinstance(request.get("state_index"), int) or request["state_index"] < 0:
             raise ValueError("state_index must be a nonnegative integer")
+        request_id = request.get("request_id")
+        if not isinstance(request_id, str) or not request_id:
+            raise ValueError("request_id is required")
         with self.lock:
+            if request_id in self.requests:
+                return dict(self.requests[request_id])
             old_revision = self.revision
             if self.future is not None:
                 self.future.cancel()
             self.revision += 1
             revision = self.revision
             payload = {**request, "revision": revision}
-            self.current = dict(status="pending", revision=revision,
-                                state_index=request["state_index"],
-                                submitted_at=time.time())
+            acknowledgment = dict(status="pending", revision=revision,
+                                  state_index=request["state_index"],
+                                  request_id=request_id)
+            self.current = {**acknowledgment, "submitted_at": time.time()}
+            self.requests[request_id] = acknowledgment
             self.future = self.executor.submit(self._execute, payload)
         if old_revision and self.cancel_running:
             self.cancel_running(old_revision)
-        return self.snapshot()
+        return dict(acknowledgment)
 
     def _execute(self, request):
         started = time.monotonic()
@@ -57,6 +68,7 @@ class MonitorCoordinator:
             if request["revision"] == self.revision:
                 self.current = dict(status=status, revision=self.revision,
                                     state_index=request["state_index"],
+                                    request_id=request["request_id"],
                                     elapsed_seconds=time.monotonic() - started,
                                     result=result, error=error)
 

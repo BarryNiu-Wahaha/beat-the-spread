@@ -119,6 +119,8 @@ Run commands from the project root. The historical warehouse pipeline uses these
 - [extract_regular_season_data.py](scripts/warehouse/extract_regular_season_data.py) extracts regular-season inputs and writes the source manifest.
 - [run_emr_regular_season_warehouse.py](scripts/warehouse/run_emr_regular_season_warehouse.py) runs the Spark reconstruction, writes warehouse tables and checks them against the reference batch. It uses the [shared possession rules](scripts/warehouse/possession_reconstruction.py).
 
+The draft EMR monitor flow is documented in [scripts/README.md](scripts/README.md): Spark prepares a full eligible historical outcome pool once, a long-lived service runs a fresh baseline and any active Trader scenario at each confirmed possession, and the Streamlit EMR mode shows game state, controls, and distribution plots together. The service is not yet deployed or latency-validated; the default local dashboard still uses its earlier cached demo flow.
+
 The following scripts support source inspection, migration and collection.
 
 | Script in `scripts/data_ingestion/` | Purpose | External requests / writes |

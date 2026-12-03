@@ -20,9 +20,9 @@ class MonitorCoordinatorTests(unittest.TestCase):
 
         coordinator = MonitorCoordinator(run)
         try:
-            coordinator.submit({"state_index": 1})
+            coordinator.submit({"state_index": 1, "request_id": "one"})
             self.assertTrue(first_started.wait(1))
-            coordinator.submit({"state_index": 2})
+            coordinator.submit({"state_index": 2, "request_id": "two"})
             self.assertEqual(coordinator.snapshot()["status"], "pending")
             release_first.set()
             for _ in range(100):
@@ -34,6 +34,29 @@ class MonitorCoordinatorTests(unittest.TestCase):
             self.assertEqual(result["result"]["state_index"], 2)
         finally:
             release_first.set()
+            coordinator.close()
+
+    def test_duplicate_request_id_keeps_its_first_revision(self):
+        started = Event()
+        release = Event()
+        calls = []
+
+        def run(request):
+            calls.append(request["request_id"])
+            started.set()
+            release.wait(2)
+            return {"baseline": {"runs": 10}}
+
+        coordinator = MonitorCoordinator(run)
+        try:
+            first = coordinator.submit({"state_index": 1, "request_id": "same"})
+            self.assertTrue(started.wait(1))
+            second = coordinator.submit({"state_index": 1, "request_id": "same"})
+            self.assertEqual(first["revision"], second["revision"])
+            self.assertEqual(second["request_id"], "same")
+            self.assertEqual(calls, ["same"])
+        finally:
+            release.set()
             coordinator.close()
 
 

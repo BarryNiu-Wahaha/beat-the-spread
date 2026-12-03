@@ -9,7 +9,35 @@ from collections import Counter, defaultdict
 import math
 import random
 
-from scripts.warehouse.game_simulation import FEATURES, _keys, _quantile
+FEATURES = {"3pt": "fg3_attempts", "2pt": "fg2_attempts",
+            "turnover": "turnovers", "ft": "offensive_ft_attempts"}
+
+
+def _margin_bin(margin):
+    if margin <= -10:
+        return -2
+    if margin <= -3:
+        return -1
+    if margin < 3:
+        return 0
+    if margin < 10:
+        return 1
+    return 2
+
+
+def _keys(team, period, clock, margin, start_type):
+    period = min(int(period), 5)
+    time_bin = max(0, int(clock)) // 180
+    margin_bin = _margin_bin(margin)
+    return (("team", team, period, time_bin, margin_bin, start_type),
+            ("state", period, time_bin, margin_bin, start_type),
+            ("time", period, time_bin, start_type),
+            ("start", period, start_type), ("period", period), ("all",))
+
+
+def _quantile(values, fraction):
+    ordered = sorted(values)
+    return ordered[round((len(ordered) - 1) * fraction)]
 
 
 def _row_key(row):
@@ -96,6 +124,8 @@ def run_paths(model, state, weights, team_id, seed, path_ids,
         offense, start_type = int(state["offense_team_id"]), state["start_type"]
         steps = zeros = target_starts = broad = 0
         minimum_ess = float("inf")
+        sampled_target = sampled_duration = 0
+        sampled_features = Counter()
         while steps < 1200:
             if clock <= 0:
                 if period >= 4 and score[home] != score[away]:
@@ -124,6 +154,11 @@ def run_paths(model, state, weights, team_id, seed, path_ids,
             elapsed = min(clock, duration)
             if duration <= clock:
                 score[offense] += int(row["offense_points"])
+                if offense == team_id:
+                    sampled_target += 1
+                    sampled_duration += duration
+                    for name, column in FEATURES.items():
+                        sampled_features[name] += int(row[column] > 0)
             clock -= elapsed
             if clock > 0:
                 offense = away if offense == home else home
@@ -134,6 +169,9 @@ def run_paths(model, state, weights, team_id, seed, path_ids,
         outcomes.append(dict(path_id=path_id, margin=score[home] - score[away],
                              total=score[home] + score[away],
                              broad_fallback_draws=broad, min_effective_sample_size=minimum_ess))
+        outcomes[-1].update(sampled_target_possessions=sampled_target,
+                            sampled_duration_seconds=sampled_duration,
+                            sampled_feature_counts=dict(sampled_features))
     return outcomes
 
 
@@ -183,6 +221,11 @@ def summarize(outcomes, spread):
     margins = [row["margin"] for row in outcomes]
     totals = [row["total"] for row in outcomes]
     count = len(outcomes)
+    sampled_target = sum(row["sampled_target_possessions"] for row in outcomes)
+    sampled_duration = sum(row["sampled_duration_seconds"] for row in outcomes)
+    sampled_features = Counter()
+    for row in outcomes:
+        sampled_features.update(row["sampled_feature_counts"])
     return dict(runs=count, win_prob_home=sum(x > 0 for x in margins) / count,
                 cover_prob_home=sum(x + spread > 0 for x in margins) / count,
                 push_prob_home=sum(x + spread == 0 for x in margins) / count,
@@ -194,4 +237,9 @@ def summarize(outcomes, spread):
                 total_histogram=dict(sorted(Counter((x // 5) * 5 for x in totals).items())),
                 broad_fallback_draws=sum(row["broad_fallback_draws"] for row in outcomes),
                 min_effective_sample_size=min(row["min_effective_sample_size"]
-                                              for row in outcomes))
+                                              for row in outcomes),
+                sampled_target_possessions=sampled_target,
+                sampled_rates={name: sampled_features[name] / sampled_target
+                               if sampled_target else 0 for name in FEATURES},
+                sampled_mean_duration=sampled_duration / sampled_target
+                if sampled_target else 0)

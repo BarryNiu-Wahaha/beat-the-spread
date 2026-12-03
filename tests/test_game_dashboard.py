@@ -5,15 +5,56 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 from streamlit.testing.v1 import AppTest
 
-from scripts.warehouse.game_dashboard import set_playback, tick_playback
+from scripts.warehouse.game_dashboard import (_histogram_rows, build_forecast_request,
+                                               set_playback, tick_playback)
 
 
 class DashboardTests(unittest.TestCase):
+    def test_remote_distribution_overlay_keeps_json_histogram_bins(self):
+        baseline = {"margin_histogram": {"-5": 2, "0": 3}}
+        adjusted = {"margin_histogram": {"0": 1, "5": 4}}
+        self.assertEqual(_histogram_rows(baseline, adjusted, "margin_histogram",
+                                         "Home margin"), [
+            {"Home margin": -5, "Baseline": 2, "Adjusted": 0},
+            {"Home margin": 0, "Baseline": 3, "Adjusted": 1},
+            {"Home margin": 5, "Baseline": 0, "Adjusted": 4}])
+
+    def test_remote_request_uses_confirmed_start_and_active_scenario(self):
+        game = {"game_id": "demo", "home_team_id": 1, "away_team_id": 2}
+        state = {"index": 4, "period": 2, "clock": 600, "home_score": 20,
+                 "away_score": 18, "offense_team_id": 2, "start_type": "made_shot"}
+        baseline = build_forecast_request(game, state, None, "emr_conditional_v1")
+        self.assertEqual(baseline["state_index"], 4)
+        self.assertNotIn("weights", baseline)
+        self.assertEqual(baseline["state"]["home_score"], 20)
+        scenario = {"team": 2, "weights": {"3pt": 1.5},
+                    "horizon": "Next 5 team possessions", "spread": -6.5}
+        adjusted = build_forecast_request(game, state, scenario, "emr_conditional_v1")
+        self.assertEqual(adjusted["weights"], {"3pt": 1.5})
+        self.assertEqual(adjusted["active_possessions"], 5)
+        self.assertEqual(adjusted["team_id"], 2)
+
+    def test_finite_trader_horizon_expires_across_observed_possessions(self):
+        game = {"game_id": "demo", "home_team_id": 1, "away_team_id": 2}
+        state = {"index": 4, "period": 2, "clock": 600, "home_score": 20,
+                 "away_score": 18, "offense_team_id": 1, "start_type": "made_shot"}
+        replay = [{"offense_team_id": 1} for _ in range(6)]
+        scenario = {"team": 1, "weights": {"3pt": 1.5},
+                    "horizon": "Next 5 team possessions", "spread": -6.5,
+                    "activation_index": 0}
+        current = build_forecast_request(game, state, scenario,
+                                         "emr_conditional_v1", replay)
+        self.assertEqual(current["active_possessions"], 1)
+        expired = build_forecast_request(game, {**state, "index": 5}, scenario,
+                                         "emr_conditional_v1", replay)
+        self.assertNotIn("weights", expired)
+
     def test_auto_play_follows_simpy_game_clock_not_one_possession_per_second(self):
         timeline = [dict(feed_elapsed=0), dict(feed_elapsed=18),
                     dict(feed_elapsed=25)]
@@ -123,6 +164,58 @@ class DashboardTests(unittest.TestCase):
         script = Path(__file__).resolve().parents[1] / "scripts/warehouse/game_dashboard.py"
         app = AppTest.from_file(str(script)).run(timeout=15)
         self.assertTrue(any("snapshot unavailable" in item.value for item in app.error))
+
+    def test_emr_mode_uses_replay_only_cache_and_current_service_result(self):
+        manifest_path = self.cache / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["mode"] = "emr_replay_only"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        (self.cache / "samples.parquet").unlink()
+        (self.cache / "baselines.json").unlink()
+        service = {"revision": 0, "state_index": 0, "scenario": False}
+
+        def post(_url, _token, payload):
+            service["revision"] += 1
+            service["state_index"] = payload["state_index"]
+            service["scenario"] = "weights" in payload
+            service["request_id"] = payload["request_id"]
+            return dict(revision=service["revision"],
+                        request_id=service["request_id"])
+
+        def forecast():
+            summary = dict(runs=10000, win_prob_home=.4, margin_mean=1.0,
+                           total_mean=105.0, cover_prob_home=.2,
+                           margin_p10=-5, margin_p90=7, total_p10=98,
+                           total_p90=112, margin_histogram={"0": 10000},
+                           total_histogram={"105": 10000})
+            result = dict(baseline=summary, seed=100000 + service["state_index"])
+            if service["scenario"]:
+                result["scenario"] = summary
+            return dict(status="ready", revision=service["revision"],
+                        state_index=service["state_index"],
+                        request_id=service["request_id"], game_id="demo",
+                        model_version="emr_conditional_v1", elapsed_seconds=.5,
+                        result=result)
+
+        script = Path(__file__).resolve().parents[1] / "scripts/warehouse/game_dashboard.py"
+        with patch.dict(os.environ, {"GAME_MONITOR_SERVICE_URL": "http://example.invalid",
+                                     "GAME_MONITOR_API_TOKEN": "test-token"}), \
+             patch("scripts.warehouse.emr_monitor_client.post_forecast", side_effect=post), \
+             patch("scripts.warehouse.emr_monitor_client.get_forecast", side_effect=lambda *_: forecast()):
+            app = AppTest.from_file(str(script)).run(timeout=15)
+            self.assertFalse(app.exception)
+            self.assertEqual(service["revision"], 1)
+            self.assertIn("Game Monitoring + What-if Simulator",
+                          [item.value for item in app.title])
+            self.assertIn("Final outcome distributions from this possession",
+                          [item.value for item in app.subheader])
+            app.button(key="next_possession").click().run(timeout=15)
+            self.assertEqual(service["revision"], 2)
+            self.assertEqual(service["state_index"], 1)
+            app.button(key="run_comparison").click().run(timeout=15)
+            self.assertFalse(app.exception)
+            self.assertTrue(service["scenario"])
+            self.assertEqual(service["revision"], 3)
 
 
 if __name__ == "__main__":

@@ -8,4 +8,5 @@ requests
 streamlit
 simpy
 pyarrow
+boto3
 tokenizers

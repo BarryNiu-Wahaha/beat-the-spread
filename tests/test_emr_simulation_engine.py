@@ -1,5 +1,6 @@
 """Offline checks for the compact EMR simulation model."""
 
+import random
 import unittest
 
 from scripts.simulation.emr_simulation_engine import (CompactModel, run_distributed,
@@ -35,6 +36,17 @@ class CompactEngineTests(unittest.TestCase):
                               pool_row("all", count=100)])
         key, _ = model.candidates(1, 4, 8, 1, "period_start")
         self.assertEqual(key[0], "all")
+
+    def test_low_effective_team_pool_uses_wider_state_pool(self):
+        team = pool_row("team", 1, 4, 0, 0, "period_start", count=30)
+        team["base_mass_sq"] = 10.0  # 30 raw rows but only 10 effective rows.
+        state = pool_row("state", None, 4, 0, 0, "period_start", count=60)
+        model = CompactModel([team, state, pool_row("all", count=100)])
+
+        key, pool = model.candidates(1, 4, 8, 1, "period_start")
+
+        self.assertEqual(key[0], "state")
+        self.assertEqual(model.draw(random.Random(1), key, pool, {})[1], 60)
 
     def test_trader_feature_multiplier_changes_relative_mass(self):
         class FixedRandom:

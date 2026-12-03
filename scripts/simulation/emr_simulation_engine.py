@@ -60,21 +60,27 @@ class CompactModel:
 
     def __init__(self, rows):
         self.groups = defaultdict(list)
+        group_masses = defaultdict(lambda: [0.0, 0.0])
         for row in rows:
             row = dict(row)
-            if row["sample_count"] <= 0 or row["base_mass"] <= 0:
+            if (row["sample_count"] <= 0 or row["base_mass"] <= 0
+                    or row["base_mass_sq"] <= 0):
                 raise ValueError("Historical outcome mass must be positive")
-            self.groups[_row_key(row)].append(row)
+            key = _row_key(row)
+            self.groups[key].append(row)
+            group_masses[key][0] += row["base_mass"]
+            group_masses[key][1] += row["base_mass_sq"]
         if not self.groups.get(("all",)):
             raise ValueError("Model requires a broad historical fallback pool")
+        self.baseline_ess = {key: mass * mass / squared
+                             for key, (mass, squared) in group_masses.items()}
         self.cache = {}
 
     def candidates(self, team, period, clock, margin, start_type):
         keys = _keys(team, period, clock, margin, start_type)
         for key in keys[:-1]:
-            pool = self.groups.get(key, ())
-            if sum(row["sample_count"] for row in pool) >= 30:
-                return key, pool
+            if self.baseline_ess.get(key, 0) >= 30:
+                return key, self.groups[key]
         return keys[-1], self.groups[keys[-1]]
 
     def draw(self, rng, key, pool, weights):

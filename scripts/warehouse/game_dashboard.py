@@ -11,21 +11,27 @@ import streamlit as st
 
 try:
     from scripts.warehouse.game_simulation import MODEL_VERSION, SampleModel, replay_states, simulate_remaining
-    from scripts.warehouse.prepare_game_monitor import load_snapshot
+    from scripts.warehouse.prepare_game_monitor import load_replay_snapshot, load_snapshot
+    from scripts.warehouse.emr_monitor_client import get_forecast, post_forecast, update_forecast
 except ModuleNotFoundError:
     from game_simulation import MODEL_VERSION, SampleModel, replay_states, simulate_remaining
-    from prepare_game_monitor import load_snapshot
+    from prepare_game_monitor import load_replay_snapshot, load_snapshot
+    from emr_monitor_client import get_forecast, post_forecast, update_forecast
 
 
 PAGES = ("Game Monitoring", "What-if Simulator", "Research & Review")
 WEIGHT_LABELS = (("3pt", "3PT frequency"), ("2pt", "2PT frequency"),
                  ("turnover", "Turnover rate"), ("pace", "Pace"),
                  ("ft", "FT frequency"))
+EMR_MODEL_VERSION = "emr_conditional_v1"
 
 
 @st.cache_resource(show_spinner="Loading prepared game snapshot...")
-def dashboard_data(cache_dir):
+def dashboard_data(cache_dir, remote_mode=False):
     directory = Path(cache_dir)
+    if remote_mode:
+        game, replay = load_replay_snapshot(directory)
+        return game, replay, replay_states(game, replay), None, None
     game, replay, samples = load_snapshot(directory)
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     baselines = json.loads((directory / "baselines.json").read_text(encoding="utf-8"))
@@ -38,6 +44,36 @@ def dashboard_data(cache_dir):
                    for index, row in enumerate(baselines))):
         raise ValueError("Baseline cache is incomplete or belongs to a different model snapshot")
     return game, replay, replay_states(game, replay), baselines, SampleModel(samples)
+
+
+def build_forecast_request(game, state, active_scenario, model_version, replay=None):
+    """Pin a forecast to one confirmed start and submitted Trader settings."""
+    start = {key: state[key] for key in ("index", "period", "clock", "home_score",
+                                         "away_score", "offense_team_id", "start_type")}
+    start.update(home_team_id=int(game["home_team_id"]),
+                 away_team_id=int(game["away_team_id"]))
+    request = dict(game_id=game["game_id"], model_version=model_version,
+                   state_index=int(state["index"]), state=start,
+                   team_id=int(game["home_team_id"]), seed=100000 + int(state["index"]),
+                   spread=-6.5)
+    if active_scenario is not None:
+        activation = int(active_scenario.get("activation_index", state["index"]))
+        if int(state["index"]) >= activation:
+            horizon = active_scenario["horizon"]
+            remaining = None
+            if horizon != "Rest of game":
+                remaining = int(horizon.split()[1])
+                if replay is not None:
+                    observed = sum(int(row["offense_team_id"]) == int(active_scenario["team"])
+                                   for row in replay[activation:int(state["index"])])
+                    remaining = max(0, remaining - observed)
+            if remaining is None or remaining > 0:
+                request.update(team_id=int(active_scenario["team"]),
+                               weights=active_scenario["weights"],
+                               spread=float(active_scenario["spread"]))
+                if remaining is not None:
+                    request["active_possessions"] = remaining
+    return request
 
 
 def clock_text(seconds):
@@ -89,9 +125,123 @@ def state_header(game, state, clock=None):
     home_col.metric(game["home_name"], state["home_score"])
 
 
+def render_remote_controls(game, state):
+    """Keep Trader adjustments beside the live forecast on one screen."""
+    st.subheader("Trader scenario")
+    current = st.session_state.get("scenario", {})
+    team_names = {int(game["home_team_id"]): game["home_name"],
+                  int(game["away_team_id"]): game["away_name"]}
+    team_ids = list(team_names)
+    selected_team = current.get("team", team_ids[0])
+    if selected_team not in team_ids:
+        selected_team = team_ids[0]
+    team = st.selectbox("Affected offense", team_ids,
+                        index=team_ids.index(selected_team),
+                        format_func=lambda value: team_names[value])
+    horizons = ("Rest of game", "Next 5 team possessions",
+                "Next 10 team possessions")
+    horizon = st.selectbox("Adjustment effective for", horizons,
+                           index=horizons.index(current.get("horizon", horizons[0])))
+    weights = {}
+    for name, label in WEIGHT_LABELS:
+        weights[name] = st.slider(label, min_value=0.25 if name == "pace" else 0.0,
+                                  max_value=3.0, step=0.25,
+                                  value=float(current.get("weights", {}).get(name, 1.0)),
+                                  key=f"weight_{name}")
+    reason = st.text_input("Trader reason", value=current.get("reason", "Demo hypothesis"))
+    spread = st.number_input("Hypothetical home spread",
+                             value=float(current.get("spread", -6.5)), step=0.5)
+    st.caption("Weights change relative sampling likelihood. This spread is hypothetical.")
+    st.session_state["scenario"] = dict(team=team, horizon=horizon, weights=weights,
+                                        reason=reason, spread=spread)
+    if st.button("Run comparison", key="run_comparison", type="primary"):
+        st.session_state["active_scenario"] = {
+            **st.session_state["scenario"], "activation_index": state["index"]}
+    active = st.session_state.get("active_scenario")
+    if active and any(active.get(key) != st.session_state["scenario"][key]
+                      for key in ("team", "horizon", "weights", "reason", "spread")):
+        st.info("Controls have changed. Run comparison to apply them.")
+
+
+@st.fragment(run_every="1s")
+def render_remote_forecast(game, state, replay):
+    """Poll only the forecast owned by the displayed confirmed start."""
+    scenario = st.session_state.get("active_scenario")
+    request = build_forecast_request(game, state, scenario, EMR_MODEL_VERSION, replay)
+    if scenario is not None and "weights" not in request:
+        if state["index"] < scenario.get("activation_index", 0):
+            st.caption("Trader adjustment starts at a later possession; showing baseline only.")
+        else:
+            st.caption("Trader adjustment has expired; showing baseline only.")
+    url = os.environ.get("GAME_MONITOR_SERVICE_URL", "")
+    token = os.environ.get("GAME_MONITOR_API_TOKEN", "")
+    forecast = update_forecast(
+        st.session_state, request,
+        lambda payload: post_forecast(url, token, payload),
+        lambda: get_forecast(url, token))
+    if forecast["status"] == "pending":
+        st.info(f"Simulating from confirmed possession {state['index'] + 1}...")
+        if forecast.get("error"):
+            st.caption(forecast["error"])
+        return
+    if forecast["status"] != "ready":
+        st.error(f"Forecast unavailable for possession {state['index'] + 1}: "
+                 f"{forecast.get('error') or forecast['status']}")
+        return
+    result = forecast["result"]
+    baseline = result["baseline"]
+    adjusted = result.get("scenario") if "weights" in request else None
+    st.subheader("Final outcome distributions from this possession")
+    if adjusted:
+        left, right = st.columns(2)
+        _result_column(left, "Baseline", baseline, game)
+        _result_column(right, "Trader scenario", adjusted, game)
+    else:
+        a, b, c = st.columns(3)
+        a.metric(f"{game['home_name']} win", f"{baseline['win_prob_home']:.1%}")
+        b.metric("Expected final margin · home", f"{baseline['margin_mean']:+.1f}")
+        c.metric("Expected final total", f"{baseline['total_mean']:.1f}")
+    for field, label in (("margin_histogram", "Final home margin"),
+                         ("total_histogram", "Final total points")):
+        st.markdown(f"#### {label}")
+        if adjusted:
+            data = _histogram_rows(baseline, adjusted, field, label)
+            st.line_chart(data, x=label, y=["Baseline", "Adjusted"], height=230)
+        else:
+            counts = {int(key): count for key, count in baseline[field].items()}
+            data = [{label: bucket, "Baseline": count}
+                    for bucket, count in sorted(counts.items())]
+            st.line_chart(data, x=label, y="Baseline", height=230)
+    for title, summary in (("Baseline", baseline), ("Trader scenario", adjusted)):
+        if summary and summary.get("min_effective_sample_size", 30) < 30:
+            st.warning(f"{title}: low effective historical sample size "
+                       f"({summary['min_effective_sample_size']:.1f}) in at least one state")
+    if adjusted and "sampled_rates" in adjusted:
+        st.markdown("#### Achieved rates for adjusted offense")
+        columns = st.columns(5)
+        for offset, (name, label) in enumerate(WEIGHT_LABELS):
+            value = (adjusted["sampled_mean_duration"] if name == "pace"
+                     else adjusted["sampled_rates"][name])
+            columns[offset].metric(label, f"{value:.1f} s" if name == "pace"
+                                   else f"{value:.1%}")
+        st.caption(f"Denominator: {adjusted['sampled_target_possessions']:,} "
+                   "sampled possessions for the affected offense across all paths.")
+    path_label = f"{baseline['runs']:,} baseline paths"
+    if adjusted:
+        path_label += f" + {adjusted['runs']:,} scenario paths"
+    st.caption(f"Confirmed possession {state['index'] + 1} · {path_label} · "
+               f"{forecast['model_version']} · seed {result['seed']} · "
+               f"{forecast.get('elapsed_seconds', 0):.2f}s · hypothetical spread "
+               f"{request['spread']:+}")
+
+
 def render_monitor(game, replay, states, baselines):
-    st.title("Game Monitoring")
-    st.caption("Recorded game replay · SimPy mock API feed · One verified warehouse game")
+    if baselines is None:
+        st.title("Game Monitoring + What-if Simulator")
+        st.caption("Recorded game replay · SimPy mock API feed · EMR forecast per confirmed start")
+    else:
+        st.title("Game Monitoring")
+        st.caption("Recorded game replay · SimPy mock API feed · One verified warehouse game")
     index = st.session_state["replay_index"]
     state = states[index]
     elapsed = st.session_state.get("playback_elapsed", state["feed_elapsed"])
@@ -141,7 +291,13 @@ def render_monitor(game, replay, states, baselines):
     st.line_chart({game["away_name"]: [row["away_score"] for row in states[:index + 1]],
                    game["home_name"]: [row["home_score"] for row in states[:index + 1]]},
                   height=220)
-    if index < len(replay):
+    if index < len(replay) and baselines is None:
+        left, right = st.columns((1, 2), gap="large")
+        with left:
+            render_remote_controls(game, state)
+        with right:
+            render_remote_forecast(game, state, replay)
+    if index < len(replay) and baselines is not None:
         baseline = baselines[index]
         st.subheader("Experimental baseline from this start")
         a, b, c = st.columns(3)
@@ -170,9 +326,11 @@ def _result_column(column, title, result, game):
 
 
 def _histogram_rows(baseline, adjusted, field, label):
-    bins = sorted({int(key) for key in baseline[field]} | {int(key) for key in adjusted[field]})
-    return [{label: bucket, "Baseline": baseline[field].get(bucket, 0),
-             "Adjusted": adjusted[field].get(bucket, 0)} for bucket in bins]
+    baseline_counts = {int(key): value for key, value in baseline[field].items()}
+    adjusted_counts = {int(key): value for key, value in adjusted[field].items()}
+    bins = sorted(set(baseline_counts) | set(adjusted_counts))
+    return [{label: bucket, "Baseline": baseline_counts.get(bucket, 0),
+             "Adjusted": adjusted_counts.get(bucket, 0)} for bucket in bins]
 
 
 def render_simulator(game, replay, states, baselines, model):
@@ -275,20 +433,28 @@ def render_simulator(game, replay, states, baselines, model):
 
 def main():
     st.set_page_config(page_title="NBA Game Monitor", page_icon="🏀", layout="wide")
-    cache_dir = os.environ.get("GAME_MONITOR_CACHE", ".local/game-monitor")
+    remote_mode = bool(os.environ.get("GAME_MONITOR_SERVICE_URL"))
+    default_cache = ".local/emr-monitor-replay" if remote_mode else ".local/game-monitor"
+    cache_dir = os.environ.get("GAME_MONITOR_CACHE", default_cache)
     try:
-        game, replay, states, baselines, model = dashboard_data(cache_dir)
+        game, replay, states, baselines, model = dashboard_data(cache_dir, remote_mode)
     except (FileNotFoundError, ValueError, OSError) as error:
         st.error(f"Game snapshot unavailable: {error}")
-        st.code("python scripts/warehouse/prepare_game_monitor.py --aws-profile YOUR_PROFILE")
+        if remote_mode:
+            st.code("python scripts/warehouse/prepare_game_monitor.py --replay-only "
+                    "--destination .local/emr-monitor-replay")
+        else:
+            st.code("python scripts/warehouse/prepare_game_monitor.py --aws-profile YOUR_PROFILE")
         return
     st.session_state.setdefault("replay_index", 0)
     st.session_state["replay_index"] = min(st.session_state["replay_index"], len(replay))
     st.session_state.setdefault("playback_elapsed", states[st.session_state["replay_index"]]["feed_elapsed"])
-    st.session_state.setdefault("page", PAGES[0])
-    page = st.sidebar.radio("Dashboard", PAGES, key="page")
+    pages = ("Game Monitoring + Simulator", "Research & Review") if remote_mode else PAGES
+    if st.session_state.get("page") not in pages:
+        st.session_state["page"] = pages[0]
+    page = st.sidebar.radio("Dashboard", pages, key="page")
     st.sidebar.caption(f"Verified S3 warehouse · {game['game_id']} · {len(replay)} possessions")
-    if page == PAGES[0]:
+    if page == pages[0]:
         render_monitor(game, replay, states, baselines)
     elif page == PAGES[1]:
         render_simulator(game, replay, states, baselines, model)

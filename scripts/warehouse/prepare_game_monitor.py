@@ -75,6 +75,77 @@ def historical_game_weight(target, source):
     return round(recency * team_factor, 8)
 
 
+def prepare_replay_snapshot(source: str, destination: Path, game_id: str = GAME_ID) -> dict:
+    """Save only one verified replay for the EMR-triggered dashboard mode."""
+    table, _ = datasets(source)
+    games = table("dim_game").to_pylist()
+    audits = table("game_audit").to_pylist()
+    game_rows = [row for row in games if row["game_id"] == game_id]
+    audit_rows = [row for row in audits if row["game_id"] == game_id]
+    if len(game_rows) != 1 or len(audit_rows) != 1:
+        raise ValueError("Selected game is missing or duplicated in the warehouse")
+    game, audit = game_rows[0], audit_rows[0]
+    if audit["status"] != "accepted" or int(audit["possessions"]) < 1:
+        raise ValueError("Replay game must have accepted audit status and possessions")
+    facts = table("fact_possession", columns=list(FACT_COLUMNS),
+                  filter=((ds.field("season_id") == int(game["season_id"]))
+                          & (ds.field("game_id") == game_id)))
+    replay = sorted(facts.to_pylist(),
+                    key=lambda row: (row["period_no"], row["start_event"]))
+    if len(replay) != int(audit["possessions"]):
+        raise ValueError("Replay possession count differs from audit")
+    if len({(r["period_no"], r["start_event"]) for r in replay}) != len(replay):
+        raise ValueError("Duplicate replay possession start")
+    home, away = int(game["home_team_id"]), int(game["away_team_id"])
+    scores = {home: 0, away: 0}
+    previous_period, previous_clock, previous_end = 0, 10**9, 10**9
+    for row in replay:
+        period = int(row["period_no"])
+        clock = int(row["start_seconds_remaining"])
+        duration = int(row["duration_seconds"])
+        team = int(row["offense_team_id"])
+        if int(row["end_event"]) < int(row["start_event"]):
+            raise ValueError("Replay possession event boundary runs backwards")
+        if team not in scores or clock < 0 or duration < 0 or duration > clock or int(row["offense_points"]) < 0:
+            raise ValueError("Invalid replay possession score, team, or clock")
+        if period < previous_period or (period == previous_period and clock > previous_clock):
+            raise ValueError("Replay possessions are not in game-clock order")
+        if period == previous_period and clock > previous_end:
+            raise ValueError("Replay possession clock overlap")
+        previous_period, previous_clock, previous_end = period, clock, clock - duration
+        scores[team] += int(row["offense_points"])
+    if (scores[home], scores[away]) != (int(game["home_final"]), int(game["away_final"])):
+        raise ValueError("Replay possession score differs from game final")
+    teams = {int(row["team_id"]): row for row in table("dim_team").to_pylist()}
+    game["game_date"] = _date(game["game_date"]).isoformat()
+    game["home_name"] = teams.get(home, {}).get("full_name") or str(home)
+    game["away_name"] = teams.get(away, {}).get("full_name") or str(away)
+    destination = Path(destination)
+    destination.mkdir(parents=True, exist_ok=True)
+    manifest = dict(mode="emr_replay_only", source=source, game_id=game_id,
+                    game_date=game["game_date"], audit_status=audit["status"],
+                    replay_possessions=len(replay),
+                    rule_version=sorted({row["rule_version"] for row in replay}))
+    _write_json(destination / "game.json", game)
+    _write_json(destination / "replay.json", replay)
+    _write_json(destination / "manifest.json", manifest)
+    return manifest
+
+
+def load_replay_snapshot(directory: Path) -> tuple[dict, list[dict]]:
+    """Load a replay-only cache without historical samples or forecasts."""
+    directory = Path(directory)
+    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    game = json.loads((directory / "game.json").read_text(encoding="utf-8"))
+    replay = json.loads((directory / "replay.json").read_text(encoding="utf-8"))
+    if (manifest.get("mode") != "emr_replay_only"
+            or manifest.get("audit_status") != "accepted"
+            or manifest.get("game_id") != game.get("game_id")
+            or manifest.get("replay_possessions") != len(replay)):
+        raise ValueError("Incomplete or inconsistent EMR replay cache")
+    return game, replay
+
+
 def prepare_snapshot(source: str, destination: Path, game_id: str = GAME_ID,
                      sample_cap: int = 100000) -> dict:
     """Validate one accepted replay and retain a bounded pregame sample pool."""
@@ -202,9 +273,15 @@ def main():
     parser.add_argument("--aws-profile", help="Existing AWS CLI profile for S3 reads")
     parser.add_argument("--sample-cap", type=int, default=100000)
     parser.add_argument("--baseline-runs", type=int, default=250)
+    parser.add_argument("--replay-only", action="store_true",
+                        help="For EMR mode: save only the observed game, without samples or forecasts")
     args = parser.parse_args()
     if args.aws_profile:
         os.environ["AWS_PROFILE"] = args.aws_profile
+    if args.replay_only:
+        print(json.dumps(prepare_replay_snapshot(args.source, args.destination,
+                                                 args.game_id), indent=2))
+        return
     manifest = prepare_snapshot(args.source, args.destination, args.game_id, args.sample_cap)
     try:
         from scripts.warehouse.game_simulation import precompute_baselines

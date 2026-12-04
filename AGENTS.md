@@ -10,7 +10,7 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
-| 当前 React 界面与 Python API | [Game Desk 双视图、启动和新 EMR 集群](docs/handoffs/2026-12-03-game-desk-react-ui.md) | `feature/compact-game-monitor-ui`；Game Desk 与 Research & Review 两视图、本地 API 和单屏布局已实现；新集群真实 500+500 烟雾测试、浏览器比较及 Research 关键词检索通过 |
+| 当前 React 界面与 Python API | [Game Desk 双视图、手动重跑和新 EMR 集群](docs/handoffs/2026-12-03-game-desk-react-ui.md) | `feature/compact-game-monitor-ui`；两视图和单屏布局已实现；500+500 浏览器比较通过；新 Windows 用户 API key 的真实 RAG 回答已成功；手动 PowerShell 重跑步骤见交接顶部 |
 | 当前 EMR 自动化与故障复验 | [现行分支源码上传、单 Step/Bridge 自动验收与新集群实测](docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md) | 新集群改用 ESS 低于 30 时逐级放宽状态匹配；新 Step 500+500 实测 Baseline ESS 31.62、Scenario ESS 31.49，页面 8505 已切换；178/222 门槛未验收 |
 | 当前脚本职责目录 | [Warehouse、Simulation 与 Game Monitor 源码路径](docs/handoffs/2026-12-03-script-responsibility-layout.md) | 用户确认三个同级目录；已调整本地源码、imports、测试与启动说明；不改变已发布 S3 作业 |
 | EMR 终止后重启演示 | [500/侧监控页面独立启动手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md) | 旧集群已终止；终止后 S3 模型与脚本读回、本地 223 回合重建通过；新集群与页面启动顺序已记录 |

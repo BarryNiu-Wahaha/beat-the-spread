@@ -1,5 +1,28 @@
 # React Game Desk and Python API handoff (2026-12-03)
 
+## Manual rerun in PowerShell
+
+The app runs on this laptop at <http://127.0.0.1:8600>. Open PowerShell and run these commands from the repository root. Leave that PowerShell window open while using the app; press `Ctrl+C` to stop the local page.
+
+```powershell
+cd D:\Downloads\BIG_DATA\Project
+git switch feature/compact-game-monitor-ui
+aws sts get-caller-identity --profile 699092321599_msba-699092321599-student-role --region us-east-1
+npm --prefix web/game-desk ci
+npm --prefix web/game-desk run build
+& 'D:/Miniconda3/envs/msba/python.exe' scripts/game_monitor/web_api.py --port 8600 --aws-profile 699092321599_msba-699092321599-student-role
+```
+
+Run `npm ci` only the first time or after dependencies change; run `npm run build` after frontend changes. If AWS reports an expired session, run `aws sso login --profile 699092321599_msba-699092321599-student-role` and repeat the identity check. If port 8600 is already in use, the app is probably already running; open the URL first. The current EMR service Step must still be `RUNNING` for forecasts.
+
+If that EMR cluster was terminated, manually create a new EMR cluster with Spark and keep it alive. Wait for `WAITING`, then run this **once** with the new cluster ID before starting the local page:
+
+```powershell
+& 'D:/Miniconda3/envs/msba/python.exe' scripts/game_monitor/run_emr_monitor.py --cluster-id j-NEW-CLUSTER-ID --aws-profile 699092321599_msba-699092321599-student-role
+```
+
+The command submits the service, checks a real 500+500 forecast and saves the new Bridge to `.local/emr-monitor-replay/bridge.txt`. If a local page was already open, stop its Python process and start `web_api.py` again so it reads the new Bridge. The saved S3 model and warehouse do not need rebuilding. `OPENAI_API_KEY` enables RAG answer generation; the key must have `api.responses.write` permission. A newly saved Windows user key was verified with one real answer call on 2026-12-03. Research search itself does not need that key.
+
 ## Decision and branch
 
 The user chose React plus a Python API for a compact financial-style interface. The two top-level views are **Game Desk** (Game Monitoring and What-if Simulator together) and **Research & Review**. The layout uses restrained Apple-style typography and controls with Bloomberg-like information density. On a 1366×768 or 1280×720 laptop viewport, the two main views fit without page-level vertical scrolling; research results may scroll inside their panel. Work is on `feature/compact-game-monitor-ui`, created from `main` at `d9ccfa9`. Do not merge this branch into `main` without a new request.
@@ -23,15 +46,7 @@ The automation rebuilt the local accepted 223-possession replay and received a r
 
 ## Run locally
 
-From the repository root after the EMR Step is ready:
-
-```powershell
-npm --prefix web/game-desk install
-npm --prefix web/game-desk run build
-& 'D:/Miniconda3/envs/msba/python.exe' scripts/game_monitor/web_api.py --port 8600 --aws-profile 699092321599_msba-699092321599-student-role
-```
-
-Open `http://127.0.0.1:8600`. The API currently runs as a hidden local process on port 8600. Restart it after a Bridge change; rebuilding React assets alone does not require an API restart. The existing `run_emr_monitor.py --check-existing` command verifies the same active Step without submitting another. See [automation handoff](2026-12-03-emr-monitor-automation-and-retest.md).
+Use the [manual rerun commands](#manual-rerun-in-powershell) above. The API currently runs as a hidden local process on port 8600. The existing `run_emr_monitor.py --check-existing` command verifies the same active Step without submitting another. See [automation handoff](2026-12-03-emr-monitor-automation-and-retest.md).
 
 ## Verification and remaining limits
 

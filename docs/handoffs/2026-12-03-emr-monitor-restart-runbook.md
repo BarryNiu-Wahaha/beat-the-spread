@@ -1,5 +1,7 @@
 # Restart the 500-path EMR game monitor
 
+> **Current two-view React app:** Use the short [manual PowerShell rerun instructions](2026-12-03-game-desk-react-ui.md#manual-rerun-in-powershell). Open <http://127.0.0.1:8600>. The longer steps below document the older Streamlit workflow and EMR recovery details.
+
 > Current branch automation and the 2026-12-03 retest are recorded in [the automation handoff](2026-12-03-emr-monitor-automation-and-retest.md). Use `scripts/game_monitor/run_emr_monitor.py --cluster-id NEW_ID --aws-profile PROFILE` after manually creating a cluster if you want the source upload, Step submission, Bridge matching, and 500+500 smoke check in one command. The manual procedure below remains available for inspection and recovery.
 
 Local source files are now split by responsibility: `scripts/warehouse/` creates the S3 warehouse, `scripts/simulation/` holds the model builder and path engines, and `scripts/game_monitor/` holds replay preparation, the service, dashboard, and pace trial. The saved S3 job objects below retain their original basenames and are unchanged by this local layout update. See the [script layout handoff](2026-12-03-script-responsibility-layout.md).

@@ -1,17 +1,17 @@
-# NBA Game Desk
+# Game Outcome Simulation & Spread Analysis
 
 ## Video walkthroughs
 
 - [Two-minute project overview](https://youtu.be/T-GDx4Bg4DA)
 - [Ten-minute demo](https://youtu.be/AG9GakbZD-4)
 
-**Historical game replay and what-if simulation for sportsbook trading decisions.** A trader can inspect the current score and clock, adjust five assumptions about future possessions, and compare the baseline and scenario distributions for final margin, total points, and win probability. A separate research view retrieves source material and generates cited answers to support human judgment.
+**NBA Game Desk is a replay-based decision support tool for sportsbook traders.** From the current score and clock, it simulates final-score distributions to estimate win probability, projected margin, and projected total. The market-facing analysis focuses on spread coverage and final-score totals; the app does not calculate moneyline odds. A trader can adjust five assumptions about future possessions and compare baseline and scenario outcomes. A separate research view retrieves source material and generates cited answers to support human judgment.
 
 This is a replay-based decision support prototype. It does not ingest a live game feed, publish odds, or treat a scenario adjustment as a causal forecast.
 
 ## The problem and the product
 
-During a game, traders need to see how an assumption changes the range of plausible outcomes, not just a single predicted score. **Game Desk** replays a historical NBA game from confirmed possession starts. It shows the game state, baseline forecast, five scenario controls (3PT frequency, 2PT frequency, turnover rate, pace, and free-throw frequency), and side-by-side distributions. The displayed spread is a clearly labeled hypothetical line because the available historical odds sample contains moneyline quotes, not matching historical spreads.
+During a game, traders need to see how an assumption changes the range of plausible outcomes, not just a single predicted score. **Game Desk** replays a historical NBA game from confirmed possession starts. It shows the game state, baseline forecast, five scenario controls (3PT frequency, 2PT frequency, turnover rate, pace, and free-throw frequency), and side-by-side distributions. It estimates win and spread-cover probabilities and shows a final-total distribution for over/under analysis. It does not derive or publish sportsbook lines. The spread shown in the demo is hypothetical because the available historical odds sample contains moneyline quotes, not matching historical spreads or totals.
 
 **Research & Review** provides semantic retrieval over dated basketball documents, source expansion, and cited RAG answers. Evidence informs the trader's assumption; the simulation computes its effect.
 

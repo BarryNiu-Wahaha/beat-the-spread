@@ -11,7 +11,7 @@
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
 | 当前 main 集成与 Trader Ops OLTP | [UI 合并与精选 OLTP 建表脚本](docs/handoffs/2026-12-03-ui-main-and-trader-ops-oltp.md) | UI 分支快进合入 `main`；只引入 Trader Ops 核心 OLTP 建表 DDL，未引入该分支 monitor/前端和模拟记录表；未执行数据库 DDL |
-| 当前 React 界面与 Python API | [Game Desk 双视图、手动重跑和新 EMR 集群](docs/handoffs/2026-12-03-game-desk-react-ui.md) | 12 月 4 日新集群 Step 500+500 通过；旧本地 API 持有旧 Bridge，重启后浏览器 500+500 实测通过；手动顺序已写明 |
+| 当前 React 界面与 Python API | [Game Desk 双视图、手动重跑和新 EMR 集群](docs/handoffs/2026-12-03-game-desk-react-ui.md) | 12 月 4 日最新集群 `j-016646326ZM7OEXXH271` 的 Step `s-0197814201CV76WATOWQ` 通过 500+500；本地 API 已切换新 Bridge，浏览器两侧分布实测通过 |
 | 当前 EMR 自动化与故障复验 | [现行分支源码上传、单 Step/Bridge 自动验收与新集群实测](docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md) | 新集群改用 ESS 低于 30 时逐级放宽状态匹配；新 Step 500+500 实测 Baseline ESS 31.62、Scenario ESS 31.49，页面 8505 已切换；178/222 门槛未验收 |
 | 当前脚本职责目录 | [Warehouse、Simulation 与 Game Monitor 源码路径](docs/handoffs/2026-12-03-script-responsibility-layout.md) | 用户确认三个同级目录；已调整本地源码、imports、测试与启动说明；不改变已发布 S3 作业 |
 | EMR 终止后重启演示 | [500/侧监控页面独立启动手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md) | 旧集群已终止；终止后 S3 模型与脚本读回、本地 223 回合重建通过；新集群与页面启动顺序已记录 |

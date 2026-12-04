@@ -16,6 +16,36 @@ This project replays a historical NBA game so a sportsbook trader can compare a 
 
 These are historical replay demonstrations. Forecast probabilities have not been calibrated as market prices. The full 1× replay latency target is not yet verified.
 
+## Course ZIP: reproduce in your own AWS account
+
+This branch is the **course handoff**, intended to be packed from the owner's local project directory. The source is the NBA SQLite database at `data/raw/nba.sqlite` (2,349,588,480 bytes). Preserve that relative path in the ZIP. Also include the local `data/collected/` research corpus and source documents if available. Use a ZIP64-capable archiver because the SQLite file exceeds 2 GB; inspect the archive after creation. The GitHub branch contains code and this README, but Git ignores the raw data. **Do not use `git archive` for the course ZIP.** Exclude `.aws/`, `.env`, passwords, API keys, `node_modules/`, Python environments, `.git/` and temporary logs.
+
+The recipient needs their own AWS account/profile, private S3 bucket in `us-east-1`, MySQL RDS instance reachable from their machine, and an EMR cluster with Spark. Choose a bucket name and new run ID; every `s3://YOUR-BUCKET/...` below means their bucket. The existing `draftkings-datalake` paths later in this README are **our tested outputs**, not prerequisites the recipient can access.
+
+Follow this order; each stage produces the input for the next:
+
+```text
+data/raw/nba.sqlite
+  → MySQL RDS database named original_warehouse
+  → local season-partitioned Parquet extract
+  → recipient's S3 input/ and jobs/ prefixes
+  → EMR Spark + temporary HDFS staging
+  → recipient's S3 warehouse/ fact and dimension tables
+  → recipient's S3 simulation model/
+  → recipient's EMR monitor Step + S3 Bridge
+  → local React/Python Game Desk
+```
+
+1. **Restore source and install tools.** Unzip the project and confirm `data/raw/nba.sqlite` exists. Install Python requirements, then `sqlalchemy pymysql` for the migration; install the MySQL command-line client, Node/npm and AWS CLI. Set private credentials as described below. Run all commands from the extracted repository root.
+2. **Load the RDBMS.** Run `python scripts/data_ingestion/migrate_sqlite_to_rds.py` against the recipient's existing MySQL RDS instance. When prompted for the **new database name**, enter `original_warehouse`: the extraction and pilot scripts currently use that name. This is a one-time copy of source tables and rows, not an index/key migration. Do not rerun against a database that already exists. Configure a private MySQL CLI login path for the same RDS instance and confirm it can read `original_warehouse`.
+3. **Create S3 input in their bucket.** Run `python scripts/warehouse/extract_regular_season_data.py --output LOCAL_NEW_INPUT_DIR --login-path THEIR_LOGIN_PATH`. The output is a new local Parquet directory with a manifest. Upload it with `aws s3 sync LOCAL_NEW_INPUT_DIR s3://YOUR-BUCKET/nba-sim/input/NEW-RUN/ --profile THEIR_PROFILE --region us-east-1`. Upload `scripts/warehouse/run_emr_regular_season_warehouse.py` and `possession_reconstruction.py` to `s3://YOUR-BUCKET/nba-sim/jobs/NEW-RUN/` as in the Step example below.
+4. **Build their S3 warehouse.** Create an EMR cluster with Spark and S3 read/write permission to their bucket; wait for `WAITING`. Submit the warehouse Step below, using their own input, jobs and output prefixes. The driver currently requires `--baseline`. On the **first build without a 100-game reference**, set `$Baseline = $Output` so it can finish its internal source/count checks; this is a self-comparison and must **not** be reported as independent reference validation. If they already have a separately built 100-game reference in their bucket, use that prefix instead. Check Step `COMPLETED`, `$Output/verified/`, `season_summary/` and `game_audit/` before continuing.
+5. **Build the simulation model in their bucket.** Upload `scripts/simulation/build_emr_simulation_model.py` to their jobs prefix and submit it on EMR with `--warehouse $Output --game-id 0022201224 --output $Model`, where `$Model` is a **new** prefix such as `s3://YOUR-BUCKET/nba-sim/simulation/models/0022201224/NEW-RUN`. Wait for both `$Model/manifest/_SUCCESS` and `$Model/outcome_pool/_SUCCESS`.
+6. **Point the monitor at their bucket.** In their local copy, set `MODEL`, `JOBS_ROOT` and `BRIDGE_ROOT` in `scripts/game_monitor/run_emr_monitor.py` to their model/jobs/bridge prefixes. Set `SOURCE` in `scripts/game_monitor/prepare_game_monitor.py` to their warehouse prefix. These four constants are currently pinned to our tested bucket; the monitor is **not portable until they change them**. Then run `run_emr_monitor.py --cluster-id THEIR_CLUSTER_ID --aws-profile THEIR_PROFILE` as shown below. It uploads the service code and creates a new Bridge inside their bucket.
+7. **Start the UI.** Build the React app and run `scripts/game_monitor/web_api.py` only after the monitor command returns `status: ready`. It reads the newly saved local Bridge on startup. Research search additionally needs the local `data/collected/rag_chunks/chunks.jsonl` and Qdrant build; optional full-document expansion and LLM answers need the recipient's own Atlas URI and OpenAI key.
+
+The current code and ZIP do not automatically provision RDS/EMR or recreate the full Atlas research collections. The existing research Atlas import utility is not in this repository. A recipient can inspect the bundled corpus and rebuild Qdrant locally, but a complete Atlas rebuild needs an additional import workflow. The 100-game independent reference check also needs its own reference batch.
+
 ## Requirements and private configuration
 
 Run commands from the repository root. The tested workstation uses Windows PowerShell, Python at `D:/Miniconda3/envs/msba/python.exe`, Node/npm, AWS CLI, and a MySQL client. Substitute your own Python path on another machine. EMR provides Spark/PySpark; the distributed job is not run on the laptop.
@@ -36,13 +66,13 @@ For the optional one-time SQLite-to-RDS migration, also install `sqlalchemy` and
 | `ODDS_API_KEY`, `GUARDIAN_API_KEY` | New external data collection only |
 | `OPENAI_API_KEY` with `api.responses.write` | Optional RAG answer generation; retrieval works without it |
 
-## Start the current app using the existing S3 model
+## Start the app after building or receiving an S3 model
 
 Create or select an EMR cluster with Spark in `us-east-1`; wait for `WAITING` and keep it alive. For a **new** cluster ID, run the monitor command once from the repository root. Refresh AWS SSO first if the identity check fails.
 
 ```powershell
-aws sts get-caller-identity --profile 699092321599_msba-699092321599-student-role --region us-east-1
-& 'D:/Miniconda3/envs/msba/python.exe' scripts/game_monitor/run_emr_monitor.py --cluster-id j-REPLACE --aws-profile 699092321599_msba-699092321599-student-role
+aws sts get-caller-identity --profile THEIR_PROFILE --region us-east-1
+python scripts/game_monitor/run_emr_monitor.py --cluster-id j-REPLACE --aws-profile THEIR_PROFILE
 ```
 
 The script checks the cluster and saved model, uploads this checkout's service, submits one Step and requires a matching 500+500 forecast. It saves `.local/emr-monitor-replay/session.json` and `bridge.txt`. For the **same** running Step, add `--check-existing` rather than submitting another. The script never creates or terminates a cluster; EMR remains billable while running.
@@ -51,7 +81,7 @@ After the script finishes and returns the PowerShell prompt, start the local app
 
 ```powershell
 npm --prefix web/game-desk run build
-& 'D:/Miniconda3/envs/msba/python.exe' scripts/game_monitor/web_api.py --port 8600 --aws-profile 699092321599_msba-699092321599-student-role
+python scripts/game_monitor/web_api.py --port 8600 --aws-profile THEIR_PROFILE
 ```
 
 Open <http://127.0.0.1:8600> on this laptop. Keep that PowerShell window open and use another window for other commands. `Ctrl+C` stops the page. After changing cluster/Bridge, restart `web_api.py`: it reads `bridge.txt` only at startup. If port 8600 is occupied, inspect and stop the old `web_api.py` process before restarting; a configured-Bridge indicator alone does not prove the Step is live. See the tested [manual rerun guide](docs/handoffs/2026-12-03-game-desk-react-ui.md).
@@ -80,12 +110,12 @@ These are **separate, intentional** workflows, not routine app-startup commands.
 For a warehouse rebuild, this is the AWS Step shape after filling in **new** input/output prefixes and an existing 100-game reference prefix. Run it only when intentionally rebuilding the warehouse; it writes S3 data and uses EMR compute:
 
 ```powershell
-$Profile = '699092321599_msba-699092321599-student-role'
+$Profile = 'THEIR_PROFILE'
 $ClusterId = 'j-REPLACE'
 $Input = 's3://YOUR-BUCKET/nba-sim/input/NEW-RUN'
 $Jobs = 's3://YOUR-BUCKET/nba-sim/jobs/NEW-RUN'
 $Output = 's3://YOUR-BUCKET/nba-sim/warehouse/regular-season/NEW-RUN'
-$Baseline = 's3://YOUR-BUCKET/nba-sim/warehouse/100-GAME-REFERENCE'
+$Baseline = $Output  # bootstrap self-check only; use an independent reference when available
 aws s3 sync PATH_TO_NEW_INPUT $Input --profile $Profile --region us-east-1
 aws s3 cp scripts/warehouse/run_emr_regular_season_warehouse.py "$Jobs/run_emr_regular_season_warehouse.py" --profile $Profile --region us-east-1
 aws s3 cp scripts/warehouse/possession_reconstruction.py "$Jobs/possession_reconstruction.py" --profile $Profile --region us-east-1
@@ -94,6 +124,15 @@ aws emr add-steps --cluster-id $ClusterId --steps $Step --profile $Profile --reg
 ```
 
 Wait for the Step to reach `COMPLETED`, then inspect `$Output/verified/`, `game_audit/` and `season_summary/` before using the new output. The placeholder S3 locations are not the tested production batch.
+
+After warehouse verification, build the model in the same bucket. Set `$Model` to a fresh prefix and submit a separate EMR Step:
+
+```powershell
+$Model = 's3://YOUR-BUCKET/nba-sim/simulation/models/0022201224/NEW-RUN'
+aws s3 cp scripts/simulation/build_emr_simulation_model.py "$Jobs/build_emr_simulation_model.py" --profile $Profile --region us-east-1
+$ModelStep = @{ Name = 'BuildSimulationModel'; ActionOnFailure = 'CONTINUE'; HadoopJarStep = @{ Jar = 'command-runner.jar'; Args = @('spark-submit', "$Jobs/build_emr_simulation_model.py", '--warehouse', $Output, '--game-id', '0022201224', '--output', $Model) } } | ConvertTo-Json -Depth 5 -Compress
+aws emr add-steps --cluster-id $ClusterId --steps $ModelStep --profile $Profile --region us-east-1
+```
 
 The tested S3 warehouse is `s3://draftkings-datalake/nba-sim/warehouse/regular-season/regular-20261129-mx2nzjyg/` (`fact_possession/`, `fact_technical_ft/`, `dim_game/`, `dim_date/`, `dim_team/`, `game_audit/`, `excluded_segments/`, `season_summary/`). The tested model is `s3://draftkings-datalake/nba-sim/simulation/models/0022201224/emr_conditional_v1-20261203/`. Use new output prefixes for rebuilds. Analytical SQL examples are in `scripts/warehouse/pilot_possession_query.sql` and `build_mysql_pilot_warehouse.sql`. OLTP-to-warehouse business ETL is still pending.
 

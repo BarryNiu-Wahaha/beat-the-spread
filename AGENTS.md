@@ -1,6 +1,6 @@
 ﻿# Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-03（新 EMR 集群当前分支实测）**；最近决定与交接更新：**2026-12-03（EMR 自动化与复验）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-03（React Game Desk 与新 EMR 集群实测）**；最近决定与交接更新：**2026-12-03（双视图 React UI 与 Python API）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
@@ -10,6 +10,7 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
+| 当前 React 界面与 Python API | [Game Desk 双视图、启动和新 EMR 集群](docs/handoffs/2026-12-03-game-desk-react-ui.md) | `feature/compact-game-monitor-ui`；Game Desk 与 Research & Review 两视图、本地 API 和单屏布局已实现；新集群真实 500+500 烟雾测试、浏览器比较及 Research 关键词检索通过 |
 | 当前 EMR 自动化与故障复验 | [现行分支源码上传、单 Step/Bridge 自动验收与新集群实测](docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md) | 新集群改用 ESS 低于 30 时逐级放宽状态匹配；新 Step 500+500 实测 Baseline ESS 31.62、Scenario ESS 31.49，页面 8505 已切换；178/222 门槛未验收 |
 | 当前脚本职责目录 | [Warehouse、Simulation 与 Game Monitor 源码路径](docs/handoffs/2026-12-03-script-responsibility-layout.md) | 用户确认三个同级目录；已调整本地源码、imports、测试与启动说明；不改变已发布 S3 作业 |
 | EMR 终止后重启演示 | [500/侧监控页面独立启动手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md) | 旧集群已终止；终止后 S3 模型与脚本读回、本地 223 回合重建通过；新集群与页面启动顺序已记录 |
@@ -29,6 +30,8 @@
 - 用户当前明确指令优先；新交接中的已确认决定用于更新旧计划。较新的提议不自动成为已批准设计，也不自动扩大当前实施范围。遇到无法消解的冲突时明确指出。
 - 开始报告进度或执行任务前，核对交接引用的实际代码、测试与日志；交接文档不是实施完成或云端验证的证明。
 - 后续新增、更新或重命名交接文档时，同步维护本表、日期和相关链接，并注明旧文档是否被替代。交接统一放在 `docs/handoffs/`，不重新建立 `documents/` 或另一个 `agent.md`。
+
+**当前 UI 决定（2026-12-03）：** 用户将旧三页 Streamlit 方案改为 React + Python API 的两个主视图：**Game Desk** 合并比赛监控与场景模拟，**Research & Review** 保留 RAG。旧三页表保留为功能设计历史，不再作为当前导航要求。布局采用 Apple 风格的克制视觉和 Bloomberg 风格的信息密度，常见笔记本视口不需页面上下滚动。新集群 `j-03172153MM2UXTDHI6J4` 的监控 Step `s-0246754GDM2ZY5VCVHT` 已通过 500+500 路径烟雾测试；React 页面实测显示 500 条 baseline + 500 条 Trader 路径和分布图，Research 关键词检索返回五条真实证据。服务仍在运行，见[当前 UI 交接](docs/handoffs/2026-12-03-game-desk-react-ui.md)。旧集群 ID、Step 与 Bridge 只用于历史记录。
 
 **当前阶段（2026-12-03 EMR 单场实测）：** Spark 已从 S3 既有回合仓库读取并准备 4,732,898 条合格赛前回合，不设 100,000 随机上限，且未预计算每回合预测。每侧 10,000 条完整剩余比赛路径从开场起点计算约 107 秒，不能满足比赛节奏；500/侧与 250/侧的热计算分别约 5.35 与 3.08 秒，但小样本抽样误差更大。已验证本地 S3 桥接双分布响应、本地 Streamlit 两页及真实 EMR 分布图。**用户要求暂停整场 1× 验收以亲自试页面；停于 52/59，178/222 门槛尚未验收。** 旧 EMR 集群现已终止，原 500/侧服务停止；S3 模型与脚本和本地 223 回合重建在终止后核验通过。见[12 月 3 日 EMR 实测交接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md)与[重启手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)。
 

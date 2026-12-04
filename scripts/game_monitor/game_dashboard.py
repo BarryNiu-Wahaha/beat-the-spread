@@ -18,13 +18,13 @@ if str(PROJECT_ROOT) not in sys.path:
 from scripts.simulation.game_simulation import MODEL_VERSION, SampleModel, replay_states, simulate_remaining
 from scripts.game_monitor.prepare_game_monitor import load_replay_snapshot, load_snapshot
 from scripts.game_monitor.emr_monitor_client import get_forecast, post_forecast, update_forecast
+from scripts.game_monitor.forecast_request import EMR_MODEL_VERSION, build_forecast_request
 
 
 PAGES = ("Game Monitoring", "What-if Simulator", "Research & Review")
 WEIGHT_LABELS = (("3pt", "3PT frequency"), ("2pt", "2PT frequency"),
                  ("turnover", "Turnover rate"), ("pace", "Pace"),
                  ("ft", "FT frequency"))
-EMR_MODEL_VERSION = "emr_conditional_v1"
 
 
 @st.cache_resource(show_spinner="Loading prepared game snapshot...")
@@ -54,36 +54,6 @@ def dashboard_data(cache_dir, remote_mode=False, preview_mode=False):
                    for index, row in enumerate(baselines))):
         raise ValueError("Baseline cache is incomplete or belongs to a different model snapshot")
     return game, replay, replay_states(game, replay), baselines, SampleModel(samples)
-
-
-def build_forecast_request(game, state, active_scenario, model_version, replay=None):
-    """Pin a forecast to one confirmed start and submitted Trader settings."""
-    start = {key: state[key] for key in ("index", "period", "clock", "home_score",
-                                         "away_score", "offense_team_id", "start_type")}
-    start.update(home_team_id=int(game["home_team_id"]),
-                 away_team_id=int(game["away_team_id"]))
-    request = dict(game_id=game["game_id"], model_version=model_version,
-                   state_index=int(state["index"]), state=start,
-                   team_id=int(game["home_team_id"]), seed=100000 + int(state["index"]),
-                   spread=-6.5)
-    if active_scenario is not None:
-        activation = int(active_scenario.get("activation_index", state["index"]))
-        if int(state["index"]) >= activation:
-            horizon = active_scenario["horizon"]
-            remaining = None
-            if horizon != "Rest of game":
-                remaining = int(horizon.split()[1])
-                if replay is not None:
-                    observed = sum(int(row["offense_team_id"]) == int(active_scenario["team"])
-                                   for row in replay[activation:int(state["index"])])
-                    remaining = max(0, remaining - observed)
-            if remaining is None or remaining > 0:
-                request.update(team_id=int(active_scenario["team"]),
-                               weights=active_scenario["weights"],
-                               spread=float(active_scenario["spread"]))
-                if remaining is not None:
-                    request["active_possessions"] = remaining
-    return request
 
 
 def preview_forecast(cache_dir, index, scenario_active):

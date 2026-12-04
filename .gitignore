@@ -48,3 +48,6 @@ secrets.json
 
 # Local reference talk; the project demo deliverable is separate.
 /draftking-Monte-Carlo.mp4
+# Local React build and dependencies
+web/game-desk/node_modules/
+web/game-desk/dist/

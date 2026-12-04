@@ -38,12 +38,24 @@ Model preparation and complete-game path simulation using the existing S3 posses
 
 Single-game replay, forecast service and client, Streamlit dashboard, and timing trial.
 
+The React Game Desk is in `web/game-desk/`; `web_api.py` serves its production build and a localhost Python API. It reuses the accepted 223-possession replay, the existing EMR S3 Bridge, and the Research & Review retrieval code. Build and start it from the repository root:
+
+```powershell
+npm --prefix web/game-desk install
+npm --prefix web/game-desk run build
+& 'D:/Miniconda3/envs/msba/python.exe' scripts/game_monitor/web_api.py --port 8600 --aws-profile 699092321599_msba-699092321599-student-role
+```
+
+Open `http://127.0.0.1:8600`. After replacing an EMR cluster, run `run_emr_monitor.py` first to verify the new Step and update `.local/emr-monitor-replay/bridge.txt`, then restart `web_api.py` so it reads that Bridge. A frontend edit only needs another build and browser refresh. An API edit needs an API process restart. `npm --prefix web/game-desk run test:browser` checks that both top-level views fit 1366×768 and 1280×720 without page scrolling; set `LIVE_FORECAST=1` to require a real 500-path EMR result at the first viewport. Research search reads the local corpus and Qdrant index; answer generation requires `OPENAI_API_KEY`, and opening full documents requires Atlas access.
+
 - `prepare_game_monitor.py`: validate the single replay game. `--replay-only` saves only game/replay state for EMR mode; the legacy default also prepares local samples and cached baselines.
 - `emr_monitor_service.py` / `emr_monitor_client.py`: private, possession-triggered request service and dashboard client. Newer states supersede older results.
 - `measure_emr_monitor_pace.py`: later replay-trial script; sends one real request per confirmed start at 1x game-clock pace and records whether at least 178 of 222 evaluable starts finish before the next start.
 - `game_dashboard.py`: Streamlit app. EMR mode combines monitoring, Trader controls, and distribution curves on one page; legacy mode retains its separate pages.
 - `demo_game_scenario.json`: example Trader scenario for the pace trial.
 - `run_emr_monitor.py`: on an existing EMR cluster, verify the saved model and auto-termination policy, upload this checkout's service and engine to an immutable source-hash S3 prefix, submit one service Step, and verify a real 500+500 forecast. It scans all active Step pages to avoid duplicates. `--check-existing` reuses the saved Step/Bridge without another submission; `--launch-dashboard` starts Streamlit after the smoke check.
+- `forecast_request.py`: shared request construction for the Streamlit and React frontends.
+- `web_api.py`: localhost API and static server for the React Game Desk and Research & Review views.
 
 For a manually created cluster that is `WAITING`, run from this branch's repository root:
 

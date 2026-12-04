@@ -12,8 +12,8 @@ $started = [DateTime]::UtcNow
 $until = $started.AddDays(3).ToString('yyyy-MM-ddTHH:mm:ssZ')
 $endpoint = 'https://api.the-odds-api.com/v4/sports/basketball_nba/odds'
 $uri = $endpoint + '?regions=us&markets=h2h&oddsFormat=decimal&dateFormat=iso&commenceTimeTo=' + $until
-$root = Split-Path -Parent $PSScriptRoot
-$output = Join-Path $root ('data\collected\odds_sample_' + $started.ToString('yyyyMMddTHHmmssfffffffZ'))
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$output = Join-Path $root ('data\collected\odds\odds_sample_' + $started.ToString('yyyyMMddTHHmmssfffffffZ'))
 $null = New-Item -ItemType Directory -Path $output
 $report = [ordered]@{
     source = 'The Odds API'; endpoint = $endpoint

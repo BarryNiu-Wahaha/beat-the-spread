@@ -87,7 +87,7 @@ class MergedCollectorTests(unittest.TestCase):
                     patch.object(module.getpass, 'getpass', side_effect=AssertionError('No MongoDB needed')), \
                     contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(module.main(), 0)
-            output = Path(folder) / 'data/collected/guardian_2024-02-01_2024-02-29_body'
+            output = Path(folder) / 'data/collected/news/guardian_2024-02-01_2024-02-29_body'
             article = json.loads((output / 'news.jsonl').read_text())
             self.assertEqual(article['body_text'], 'Saved article body')
             self.assertTrue((output / 'pages/2024-02-01_2024-02-29_page_00001.json').is_file())

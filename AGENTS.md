@@ -1,6 +1,6 @@
 ﻿# Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-04（新 EMR Bridge 与 React 页面复验）**；最近决定与交接更新：**2026-12-04（手动重跑顺序与旧本地 API 进程诊断）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-04（新 EMR Bridge 与 React 页面复验）**；最近决定与交接更新：**2026-12-04（本地数据分类与 odds 删除）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
@@ -10,6 +10,7 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
+| 当前本地数据目录 | [数据分类、路径迁移与 odds 删除](docs/handoffs/2026-12-04-local-data-organization.md) | 新闻归入 collected/news、伤病归入 collected/injuries；SQLite/RAG 活跃路径保持；按用户要求删除本地 odds 四批九文件；旧路径参见 data/metadata 迁移表 |
 | 当前 main 集成与 Trader Ops OLTP | [UI 合并与精选 OLTP 建表脚本](docs/handoffs/2026-12-03-ui-main-and-trader-ops-oltp.md) | UI 分支快进合入 `main`；只引入 Trader Ops 核心 OLTP 建表 DDL，未引入该分支 monitor/前端和模拟记录表；未执行数据库 DDL |
 | 当前 React 界面与 Python API | [Game Desk 双视图、手动重跑和新 EMR 集群](docs/handoffs/2026-12-03-game-desk-react-ui.md) | 12 月 4 日最新集群 `j-016646326ZM7OEXXH271` 的 Step `s-0197814201CV76WATOWQ` 通过 500+500；本地 API 已切换新 Bridge，浏览器两侧分布实测通过 |
 | 当前 EMR 自动化与故障复验 | [现行分支源码上传、单 Step/Bridge 自动验收与新集群实测](docs/handoffs/2026-12-03-emr-monitor-automation-and-retest.md) | 新集群改用 ESS 低于 30 时逐级放宽状态匹配；新 Step 500+500 实测 Baseline ESS 31.62、Scenario ESS 31.49，页面 8505 已切换；178/222 门槛未验收 |
@@ -228,7 +229,7 @@ python scripts/data_ingestion/look_at_nba_sqlite.py
 
 ```powershell
 python scripts/data_ingestion/collect_guardian_to_mongodb.py --backfill --plan
-python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file data/collected/odds_mongodb_20261118T021208Z_ccbe3ddf/odds_raw.json --dry-run
+python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file PATH_TO_SAVED_ODDS_JSON --dry-run
 ```
 
 `--check-connection` 会连接 Atlas，并可能创建索引；普通采集命令会请求 API/写云端；`--resume` 会补传文档。不要把这些命令当作无副作用的测试。失败后优先复用已有 JSON，保留失败日志，以后续成功记录判断历史进度。

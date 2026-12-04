@@ -225,7 +225,7 @@ def main():
                 print('Odds API key is required.', file=sys.stderr)
                 return 1
             batch = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '_' + uuid4().hex[:8]
-            output = ROOT / 'data/collected' / ('odds_mongodb_' + batch)
+            output = ROOT / 'data/collected/odds' / ('odds_mongodb_' + batch)
             report = run_once(collection, key, output)
             print(json.dumps(report, indent=2))
             print('Local backup: ' + str(output))

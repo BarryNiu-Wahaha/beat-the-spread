@@ -1,5 +1,7 @@
 # Data catalog and interpretation guide
 
+**Current layout (2026-12-04):** see [the local data guide](../README.md) and `local_inventory_2026-12-04.csv`. The catalogs below are historical snapshots. Resolve moved source batches using `path_relocations_2026-12-04.csv`; the four odds batches listed in `removed_odds_2026-12-04.csv` were deleted at the user's request. Their older metadata is retained as provenance, not as a claim that those files still exist.
+
 Metadata was inspected locally on 2026-11-19. No cloud database or API was queried. Counts describe saved files, not current provider coverage or live database contents.
 
 | File | How to use it |

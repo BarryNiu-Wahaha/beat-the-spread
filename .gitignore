@@ -1,6 +1,7 @@
 # Raw data is shared separately; only metadata belongs in GitHub.
 /data/*
 !/data/metadata/
+!/data/README.md
 /release/
 
 # Local work, environments and editor settings.

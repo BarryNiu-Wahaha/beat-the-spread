@@ -333,7 +333,7 @@ def run_backfill(args):
     if args.max_requests is None:
         args.max_requests = 100
     mode = 'body' if args.include_body else 'metadata'
-    output = ROOT / 'data/collected' / f'guardian_{args.start}_{args.end}_{mode}'
+    output = ROOT / 'data/collected/news' / f'guardian_{args.start}_{args.end}_{mode}'
     if args.plan:
         print(json.dumps({'start': args.start, 'end': args.end, 'month_windows': len(windows),
                           'max_requests_this_run': args.max_requests, 'output': str(output),
@@ -413,7 +413,7 @@ def main():
                     return 1
                 fetch = make_fetcher(key)
             batch = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '_' + uuid4().hex[:8]
-            output = args.resume or ROOT / 'data/collected' / ('guardian_mongodb_' + batch)
+            output = args.resume or ROOT / 'data/collected/news' / ('guardian_mongodb_' + batch)
             params = news_params(args.start, args.end, args.page, args.page_size, args.query)
             report = run_once(collection, output, params, fetch, resume=bool(args.resume))
             print(json.dumps(report, indent=2))

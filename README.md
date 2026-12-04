@@ -1,61 +1,60 @@
 # Game Outcome Simulation & Spread Analysis
 
-## Video walkthroughs
+**An NBA decision support platform for sportsbook traders.** Game Desk simulates possible final scores from the current game state, then compares a baseline with a trader's what-if scenario. It shows win probability, final-margin and total-point distributions, and the chance of covering a selected spread. Research & Review adds source-backed basketball research beside the simulation.
 
-- [Two-minute project overview](https://youtu.be/T-GDx4Bg4DA)
-- [Ten-minute demo](https://youtu.be/AG9GakbZD-4)
+**Watch:** [2-minute overview](https://youtu.be/T-GDx4Bg4DA) · [10-minute product demo](https://youtu.be/AG9GakbZD-4)
 
-**NBA Game Desk is a replay-based decision support tool for sportsbook traders.** From the current score and clock, it simulates final-score distributions to estimate win probability, projected margin, and projected total. The market-facing analysis focuses on spread coverage and final-score totals; the app does not calculate moneyline odds. A trader can adjust five assumptions about future possessions and compare baseline and scenario outcomes. A separate research view retrieves source material and generates cited answers to support human judgment.
+> **Product direction:** Connect a live game API and refresh forecasts at confirmed possession starts. **Current demo:** Replay a historical game through those same decision points. Live feed integration is not implemented yet.
 
-This is a replay-based decision support prototype. It does not ingest a live game feed, publish odds, or treat a scenario adjustment as a causal forecast.
+## The trading problem
 
-## The problem and the product
+A single predicted score cannot show the range of outcomes a trader needs to consider. If a team starts taking more threes, plays faster, or turns the ball over more often, the trader needs to see how that assumption changes the *distribution* of final margins and totals. Game Desk makes that comparison visible while keeping the trader in control of the assumption.
 
-During a game, traders need to see how an assumption changes the range of plausible outcomes, not just a single predicted score. **Game Desk** replays a historical NBA game from confirmed possession starts. It shows the game state, baseline forecast, five scenario controls (3PT frequency, 2PT frequency, turnover rate, pace, and free-throw frequency), and side-by-side distributions. It estimates win and spread-cover probabilities and shows a final-total distribution for over/under analysis. It does not derive or publish sportsbook lines. The spread shown in the demo is hypothetical because the available historical odds sample contains moneyline quotes, not matching historical spreads or totals.
+The simulation informs spread and total analysis. It estimates win probability, but it does **not** calculate moneyline odds, set a sportsbook line, or publish a price. The demo's spread is hypothetical because the available historical odds data does not include matching spread or total lines.
 
-**Research & Review** provides semantic retrieval over dated basketball documents, source expansion, and cited RAG answers. Evidence informs the trader's assumption; the simulation computes its effect.
+## What the product does
 
-## How it works
+1. **Monitor a game state.** Show score, clock, possession, and a baseline forecast at a confirmed possession start.
+2. **Test an assumption.** Adjust 3PT frequency, 2PT frequency, turnover rate, pace, or free-throw frequency for a selected team and horizon.
+3. **Compare outcomes.** Run baseline and scenario simulations from the same state and compare win chance, expected margin, final total, spread coverage, and both outcome distributions.
+4. **Review evidence.** Search research documents, inspect their sources, and generate a cited answer in Research & Review. Evidence supports a human decision; the scenario is not presented as a causal effect.
+
+## Engineering highlights
+
+| Area | Implemented work and evidence |
+| --- | --- |
+| **Large-scale ETL and data quality** | Extracted NBA play-by-play from SQLite through MySQL/RDS; used EMR Spark and HDFS to reconstruct possessions and publish an audited, Parquet-based S3 warehouse. **12.47 million** regular-season events produced **4.82 million** retained possession rows. A 100-game batch passed row-level reference comparison. |
+| **Simulation service** | Built a conditional empirical outcome model from **4.73 million** eligible possessions. An EMR service samples complete remaining-game paths and returns baseline/scenario forecasts through an S3 request-response bridge. The demonstrated request returned **500 paths per side**. |
+| **Full-stack application** | Built a compact two-view React/Vite interface and Python API for game monitoring, scenario controls, distributions, and research. Earlier Streamlit dashboards remain in the repository. |
+| **RAG and document data** | Organized **2,100** source documents into **12,762** traceable passages; indexed BGE-M3 embeddings in local Qdrant and connected retrieval to cited OpenAI answers. MongoDB Atlas stores source documents. |
+| **Operational data design** | Added a MySQL schema for replay sessions, checkpoints, scenario versions, and activations. The schema is available in code; persistence of UI actions is not yet integrated. |
+
+## System design
 
 ```text
-NBA play-by-play SQLite
-  -> MySQL on Amazon RDS
-  -> Parquet extract
-  -> EMR Spark: reconstruct and audit possessions
-  -> S3: fact/dimension warehouse and conditional simulation model
-  -> EMR: sample remaining-game paths for baseline and scenario
-  -> S3 request/response bridge -> Python API -> React Game Desk
+NBA play-by-play SQLite -> MySQL/RDS -> Parquet extract
+  -> EMR Spark possession reconstruction + quality audit
+  -> S3 fact/dimension warehouse -> conditional outcome model
+  -> EMR baseline/scenario simulation -> S3 bridge -> Python API -> React Game Desk
 
-Research documents -> MongoDB Atlas -> BGE-M3 embeddings / Qdrant
-                   -> retrieval + OpenAI cited answer -> Research & Review
+Research documents -> MongoDB Atlas -> BGE-M3 embeddings -> Qdrant
+  -> retrieval + cited answer -> Research & Review
+
+Planned: live game API -> confirmed possession state -> the same forecast workflow
 ```
 
-The warehouse retains game, date, and team dimensions, possession facts, audit results, and season summaries. The simulator samples paired possession outcomes and durations from eligible historical states, advances score and clock, and repeats until each simulated game ends. Baseline and scenario runs start from the same observed game state and use the same path budget.
+The warehouse separates possession facts from game, date, and team dimensions and keeps game-level audit and season-summary outputs. Each simulated path advances the score, clock, and possession until the game ends. Baseline and scenario use the same starting state and path budget, so the interface can show their differences directly.
 
-## Demonstrated scale and status
+**Technology:** Python, SQL/MySQL, Amazon RDS, PySpark, Amazon EMR, HDFS, S3/Parquet, MongoDB Atlas, Qdrant, BGE-M3, OpenAI API, React, Vite, and Streamlit.
 
-| Component | Evidence |
-| --- | --- |
-| Historical processing | 12,466,438 regular-season play-by-play events yielded 4,820,532 warehouse possessions; 100 games passed row-level comparison against a reference batch. |
-| Simulation | 4,732,898 accepted or retained-partial possessions form the pregame model pool. A replay of game `0022201224` has 223 observed possessions; the current EMR monitor has produced 500 complete baseline paths and 500 scenario paths for a request. |
-| Research | 2,100 source documents were split into 12,762 chunks and indexed as 12,762 local vectors; retrieval and cited answer generation were exercised end to end. |
-| Application | Two-view React interface with a local Python API. Streamlit dashboards remain available as earlier interfaces. |
+## Explore the implementation
 
-These counts describe recorded project runs, not a public hosted deployment. Forecast probabilities have not been calibrated as market prices. The target of finishing a full replay at live game pace remains unverified.
+- [Data ingestion and RDS migration](scripts/data_ingestion/) · [Spark warehouse ETL](scripts/warehouse/) · [Simulation model](scripts/simulation/)
+- [EMR monitor and Python API](scripts/game_monitor/) · [React application](web/game-desk/) · [RAG pipeline](scripts/RAG/)
+- [Trader operational schema](scripts/create_trader_ops_core_tables.sql) · [warehouse validation record](docs/handoffs/2026-11-29-full-regular-season-warehouse.md)
 
-## Engineering work in this repository
+## Demo and reproducibility
 
-- [Data ingestion](scripts/data_ingestion/) inspects and migrates the source SQLite database and collects odds and news documents for Atlas.
-- [Warehouse ETL](scripts/warehouse/) extracts RDS data, reconstructs possessions in Spark, audits game quality, and writes Parquet fact and dimension tables to S3.
-- [Simulation](scripts/simulation/) builds the conditional outcome model; [game monitor services](scripts/game_monitor/) submit EMR work, exchange requests through S3, and serve the local application.
-- [Trader OLTP schema](scripts/create_trader_ops_core_tables.sql) defines replay sessions, checkpoints, scenario versions, and activations in MySQL. This schema is not yet connected to the UI.
-- [RAG pipeline](scripts/RAG/) chunks research text, builds the local Qdrant vector index, retrieves evidence, and supports cited answers.
-- [React frontend](web/game-desk/) presents the combined Game Desk and Research & Review views.
+The current application runs locally against private AWS resources; there is no public production URL. The historical replay demonstrates the workflow, not live-feed readiness. Forecast probabilities are not calibrated as sportsbook prices, and the full replay-at-live-pace target has not been verified.
 
-**Stack:** Python, SQL/MySQL on Amazon RDS, PySpark on EMR, HDFS, S3/Parquet, MongoDB Atlas, Qdrant, BGE-M3 embeddings, OpenAI API, React, Vite, and Streamlit.
-
-## Run and reproduce
-
-The application uses private AWS and database resources; there is no public production URL. For the full setup sequence starting with the local NBA SQLite file, including a teammate's own RDS, S3 bucket, EMR cluster, model, and local application, use the [course submission README](https://github.com/BarryNiu-Wahaha/beat-the-spread/blob/submission/course-zip-instructions/README.md). The raw SQLite database and collected research data are excluded from GitHub and must be supplied separately for a complete reproduction.
-
-The current [Game Desk handoff](docs/handoffs/2026-12-03-game-desk-react-ui.md) documents the tested local startup flow. Historical validation details are in the [warehouse handoff](docs/handoffs/2026-11-29-full-regular-season-warehouse.md).
+For setup from the original NBA SQLite file through a new RDS instance, S3 bucket, EMR cluster, model, and local application, see the separate [course reproduction README](https://github.com/BarryNiu-Wahaha/beat-the-spread/blob/submission/course-zip-instructions/README.md). Raw SQLite and research data are excluded from GitHub and must be supplied separately. The [Game Desk runbook](docs/handoffs/2026-12-03-game-desk-react-ui.md) covers the tested local startup sequence.

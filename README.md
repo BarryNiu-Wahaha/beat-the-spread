@@ -1,5 +1,10 @@
 # DraftKings NBA Game Monitoring & What-if Simulation Platform
 
+## Video walkthroughs
+
+- [Two-minute project overview](https://youtu.be/T-GDx4Bg4DA)
+- [Ten-minute demo](https://youtu.be/AG9GakbZD-4)
+
 This project replays a historical NBA game so a sportsbook trader can compare a baseline forecast with a five-control what-if scenario. Game Desk shows score, clock, final margin/total distributions, home win probability and coverage of a **hypothetical** spread. Research & Review retrieves dated news and injury-report evidence and can generate a cited answer. The app does not publish odds or use a live game feed.
 
 ## Architecture and current evidence

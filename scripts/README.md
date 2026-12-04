@@ -2,6 +2,8 @@
 
 Run commands from the repository root. Script names use `verb_object_scope` where practical; directories group code by responsibility.
 
+`create_trader_ops_core_tables.sql` is the selected MySQL 8 OLTP DDL from the Trader Ops branch. It creates the `trader_ops` schema plus replay session, checkpoint, scenario, version and activation tables. Review it before running against RDS; the Git merge does not execute it. See the [integration handoff](../docs/handoffs/2026-12-03-ui-main-and-trader-ops-oltp.md).
+
 ## `data_ingestion/`
 
 Source inspection, API collection, MongoDB loading, injury-data preparation, and the completed SQLite-to-RDS migration utility.

@@ -42,6 +42,7 @@ secrets.json
 !/scripts/data_ingestion/explore_nba_source.sql
 !/scripts/warehouse/build_mysql_pilot_warehouse.sql
 !/scripts/warehouse/pilot_possession_query.sql
+!/scripts/create_trader_ops_core_tables.sql
 *.zip
 ~$*
 /Project_Next_Steps.docx

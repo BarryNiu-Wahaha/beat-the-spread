@@ -6,7 +6,7 @@ The app runs on this laptop at <http://127.0.0.1:8600>. Open PowerShell and run 
 
 ```powershell
 cd D:\Downloads\BIG_DATA\Project
-git switch feature/compact-game-monitor-ui
+git switch main
 aws sts get-caller-identity --profile 699092321599_msba-699092321599-student-role --region us-east-1
 npm --prefix web/game-desk ci
 npm --prefix web/game-desk run build
@@ -25,7 +25,7 @@ The command submits the service, checks a real 500+500 forecast and saves the ne
 
 ## Decision and branch
 
-The user chose React plus a Python API for a compact financial-style interface. The two top-level views are **Game Desk** (Game Monitoring and What-if Simulator together) and **Research & Review**. The layout uses restrained Apple-style typography and controls with Bloomberg-like information density. On a 1366×768 or 1280×720 laptop viewport, the two main views fit without page-level vertical scrolling; research results may scroll inside their panel. Work is on `feature/compact-game-monitor-ui`, created from `main` at `d9ccfa9`. Do not merge this branch into `main` without a new request.
+The user chose React plus a Python API for a compact financial-style interface. The two top-level views are **Game Desk** (Game Monitoring and What-if Simulator together) and **Research & Review**. The layout uses restrained Apple-style typography and controls with Bloomberg-like information density. On a 1366×768 or 1280×720 laptop viewport, the two main views fit without page-level vertical scrolling; research results may scroll inside their panel. This work began on `feature/compact-game-monitor-ui` at `d9ccfa9` and was merged into `main` at the user's request on 2026-12-03. The feature branch remains for history.
 
 ## Implementation
 

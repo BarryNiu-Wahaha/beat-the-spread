@@ -10,7 +10,7 @@
 
 A single predicted score cannot show the range of outcomes a trader needs to consider. If a team starts taking more threes, plays faster, or turns the ball over more often, the trader needs to see how that assumption changes the *distribution* of final margins and totals. Game Desk makes that comparison visible while keeping the trader in control of the assumption.
 
-The simulation informs spread and total analysis. It estimates win probability, but it does **not** calculate moneyline odds, set a sportsbook line, or publish a price. The demo's spread is hypothetical because the available historical odds data does not include matching spread or total lines.
+The simulation informs spread and total(over/under) analysis. It estimates win probability, but it does **not** calculate moneyline odds, set a sportsbook line, or publish a price. The demo's spread is hypothetical because the available historical odds data does not include matching spread or total lines.
 
 ## What the product does
 

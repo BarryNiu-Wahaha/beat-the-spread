@@ -15,7 +15,7 @@ The simulation informs spread and total analysis. It estimates win probability, 
 ## What the product does
 
 1. **Monitor a game state.** Show score, clock, possession, and a baseline forecast at a confirmed possession start.
-2. **Test an assumption.** Adjust 3PT frequency, 2PT frequency, turnover rate, pace, or free-throw frequency for a selected team and horizon.
+2. **Test an assumption.** Adjust tendencies toward 3PT attempts, 2PT attempts, turnovers, or free throws, along with pace, for a selected team and horizon. These controls shift relative sampling weights: 1× keeps the baseline tendency, while higher or lower values favor the event more or less. They do not specify target event frequencies.
 3. **Compare outcomes.** Run baseline and scenario simulations from the same state and compare win chance, expected margin, final total, spread coverage, and both outcome distributions.
 4. **Review evidence.** Search research documents, inspect their sources, and generate a cited answer in Research & Review. Evidence supports a human decision; the scenario is not presented as a causal effect.
 

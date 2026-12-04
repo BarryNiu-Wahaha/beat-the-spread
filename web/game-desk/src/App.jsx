@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
 const WEIGHTS = [
-  ['3pt', '3PT frequency'], ['2pt', '2PT frequency'],
-  ['turnover', 'Turnover rate'], ['pace', 'Pace'], ['ft', 'FT frequency'],
+  ['3pt', '3PT attempt tendency', '3PT'], ['2pt', '2PT attempt tendency', '2PT'],
+  ['turnover', 'Turnover tendency', 'Turnovers'], ['pace', 'Pace', 'Duration'],
+  ['ft', 'Free-throw tendency', 'FT'],
 ]
 const HORIZONS = ['Rest of game', 'Next 5 team possessions', 'Next 10 team possessions']
 const SOURCES = ['All sources', 'news', 'injury_report', 'injury_source_summary']
@@ -150,7 +151,7 @@ function GameDesk({ data }) {
         <div className="transport">
           <button onClick={() => jump(0)} disabled={index === 0} title="Restart replay">↺</button>
           <button onClick={() => jump(index - 1)} disabled={index === 0} title="Previous possession">‹</button>
-          <button className="play-button" onClick={() => setPlaying(!playing)} disabled={finished}>{playing ? 'Pause' : 'Play 1×'}</button>
+          <button className="play-button" onClick={() => setPlaying(!playing)} disabled={finished}>{playing ? 'Pause' : 'Replay'}</button>
           <button onClick={() => jump(index + 1)} disabled={finished} title="Next possession">›</button>
         </div>
         <div className="replay-track"><span style={{ width: `${100 * elapsed / Math.max(1, states.at(-1).feed_elapsed)}%` }} /></div>
@@ -170,7 +171,8 @@ function GameDesk({ data }) {
           </select></label>
         </div>
         <div className="slider-grid">
-          {WEIGHTS.map(([name, label]) => <label className="slider-field" key={name}>
+          {WEIGHTS.map(([name, label]) => <label className="slider-field" key={name}
+            title={name === 'pace' ? '1× is baseline pace. Higher favors shorter possessions; lower favors longer possessions.' : '1× is baseline tendency. Higher favors possessions with this event; lower favors them less. This is not a target event rate.'}>
             <span><span>{label}</span><b>{Number(draft.weights[name]).toFixed(2)}×</b></span>
             <input type="range" min={name === 'pace' ? 0.25 : 0} max="3" step="0.25"
               value={draft.weights[name]} onChange={(event) => setDraft({ ...draft, weights: { ...draft.weights, [name]: Number(event.target.value) } })} />
@@ -198,7 +200,7 @@ function GameDesk({ data }) {
         </div>
         <div className="rates">
           <span className="rates-title">ACHIEVED RATES <small>adjusted offense</small></span>
-          {WEIGHTS.map(([name, label]) => <div key={name}><span>{label.replace(' frequency', '')}</span><b>{scenario ? (name === 'pace' ? `${scenario.sampled_mean_duration.toFixed(1)}s` : `${((scenario.sampled_rates?.[name] || 0) * 100).toFixed(1)}%`) : '—'}</b></div>)}
+          {WEIGHTS.map(([name, , resultLabel]) => <div key={name}><span>{resultLabel}</span><b>{scenario ? (name === 'pace' ? `${scenario.sampled_mean_duration.toFixed(1)}s` : `${((scenario.sampled_rates?.[name] || 0) * 100).toFixed(1)}%`) : '—'}</b></div>)}
         </div>
         <div className="forecast-footer"><span>{baseline ? `${baseline.runs} base${scenario ? ` + ${scenario.runs} trader` : ''} paths · ${forecast.elapsed_seconds?.toFixed(1) || '0.0'}s compute` : `${paths} paths / side · awaiting result`}</span><span>Model {data.model_version} · spread {active?.spread ?? -6.5}</span></div>
         {baseline?.min_effective_sample_size < 30 && <div className="inline-warning">Baseline effective sample size {baseline.min_effective_sample_size.toFixed(1)} in at least one state</div>}

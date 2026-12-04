@@ -1,5 +1,10 @@
 # NBA Game Desk
 
+## Video walkthroughs
+
+- [Two-minute project overview](https://youtu.be/T-GDx4Bg4DA)
+- [Ten-minute demo](https://youtu.be/AG9GakbZD-4)
+
 **Historical game replay and what-if simulation for sportsbook trading decisions.** A trader can inspect the current score and clock, adjust five assumptions about future possessions, and compare the baseline and scenario distributions for final margin, total points, and win probability. A separate research view retrieves source material and generates cited answers to support human judgment.
 
 This is a replay-based decision support prototype. It does not ingest a live game feed, publish odds, or treat a scenario adjustment as a causal forecast.

@@ -2,7 +2,7 @@
 
 ## Manual rerun in PowerShell
 
-The app runs on this laptop at <http://127.0.0.1:8600>. Open PowerShell and run these commands from the repository root. Leave that PowerShell window open while using the app; press `Ctrl+C` to stop the local page.
+The app runs on this laptop at <http://127.0.0.1:8600>. **Order matters:** first make sure the EMR service is ready, then start the local `web_api.py` command below. `run_emr_monitor.py` finishes and returns the PowerShell prompt; `web_api.py` keeps running and occupies its window. Open a second PowerShell window for any later commands. Press `Ctrl+C` only when you want to stop the local page.
 
 ```powershell
 cd D:\Downloads\BIG_DATA\Project
@@ -13,7 +13,7 @@ npm --prefix web/game-desk run build
 & 'D:/Miniconda3/envs/msba/python.exe' scripts/game_monitor/web_api.py --port 8600 --aws-profile 699092321599_msba-699092321599-student-role
 ```
 
-Run `npm ci` only the first time or after dependencies change; run `npm run build` after frontend changes. If AWS reports an expired session, run `aws sso login --profile 699092321599_msba-699092321599-student-role` and repeat the identity check. If port 8600 is already in use, the app is probably already running; open the URL first. The current EMR service Step must still be `RUNNING` for forecasts.
+Run `npm ci` only the first time or after dependencies change; run `npm run build` after frontend changes. If AWS reports an expired session, run `aws sso login --profile 699092321599_msba-699092321599-student-role` and repeat the identity check. The current EMR service Step must still be `RUNNING` for forecasts. If port 8600 is already in use after a cluster change, stop the old `web_api.py` process before starting it again: it keeps the Bridge address it read at startup. Opening the old page can show a configured Bridge while forecasts go to the previous session.
 
 If that EMR cluster was terminated, manually create a new EMR cluster with Spark and keep it alive. Wait for `WAITING`, then run this **once** with the new cluster ID before starting the local page:
 
@@ -22,6 +22,8 @@ If that EMR cluster was terminated, manually create a new EMR cluster with Spark
 ```
 
 The command submits the service, checks a real 500+500 forecast and saves the new Bridge to `.local/emr-monitor-replay/bridge.txt`. If a local page was already open, stop its Python process and start `web_api.py` again so it reads the new Bridge. The saved S3 model and warehouse do not need rebuilding. `OPENAI_API_KEY` enables RAG answer generation; the key must have `api.responses.write` permission. A newly saved Windows user key was verified with one real answer call on 2026-12-03. Research search itself does not need that key.
+
+**2026-12-04 manual rerun:** cluster `j-030615010OT5WF25Q4WK`, Step `s-05918833HGHU65TI3CZZ`, and a new Bridge passed the 500+500 smoke check. The page initially used an old hidden API process on port 8600, which still pointed at the prior Bridge. After that process was restarted, the live browser rendered 500 baseline paths and 500 Trader paths. No new EMR Step was needed for the local restart.
 
 ## Decision and branch
 

@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
-BATCH = ROOT / 'data/collected/injury_news_2026-11-17'
+BATCH = ROOT / 'data/collected/injuries/injury_news_2026-11-17'
 
 
 def main():

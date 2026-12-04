@@ -15,7 +15,7 @@ import sqlite3
 import unicodedata
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / 'data/collected/injury_news_2026-11-17'
+OUTPUT = ROOT / 'data/collected/injuries/injury_news_2026-11-17'
 CAPTURED_AT = '2026-11-17T22:46:21Z'
 
 

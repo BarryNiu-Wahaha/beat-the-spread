@@ -1,0 +1,49 @@
+Game Outcome Simulation & Spread Analysis
+
+An NBA decision support platform for DraftKings sportsbook traders
+
+Executive Summary
+
+DraftKings operates digital sports entertainment and gaming products, including a sportsbook. This project addresses a trader’s need to understand how changing assumptions during an NBA game affect the range of possible final scores. Game Desk compares baseline and what-if distributions for final margin and total points, estimates win probability, and evaluates coverage of a hypothetical spread. Live game API integration is the intended next step; historical replay provides the current demonstration. [1]
+
+The system combines a public NBA SQLite dataset, MySQL on Amazon RDS, Spark on Amazon EMR, an S3 dimensional warehouse, and research documents in MongoDB Atlas and Qdrant. The pipeline produced 4.82 million retained possessions from 12.47 million regular-season events. A working application connects scenario simulation with cited research. Its demonstrated value is transparent sensitivity analysis and traceable evidence; improved trading profitability has not been established. [2–5]
+
+Data and Systems Architecture
+
+The workflow needs two kinds of information: the current score, clock and possession for each forecast, and historical outcomes for estimating what could happen next. It also needs a record of who proposed an assumption, its settings and its effective period. Research documents supply contextual evidence. These needs motivate separate transactional, analytical and document stores rather than a single database for every task. Exhibit A identifies their roles.
+
+Data and Systems Architecture (continued)
+
+The original NBA database contains 13,592,899 play-by-play records. Its structured tables were migrated to RDS MySQL. A separate trader_ops schema defines replay sessions, checkpoints, scenarios, scenario versions and activations. Foreign keys, version uniqueness and activation-state checks support consistent records. This OLTP schema is implemented as DDL; the current UI does not yet persist its full action history to it. [2,6]
+
+MongoDB Atlas stores versioned news and injury documents whose fields and lengths vary. Qdrant provides a persistent local vector index for semantic retrieval. Spark processes events by game while preserving their sequence; HDFS stages distributed work and S3 retains Parquet outputs after clusters terminate. This separates temporary compute from durable storage. Key integration challenges were inconsistent team identifiers, missing scores, irregular possession boundaries and maintaining consistent request/session identifiers across the application and EMR. [3–5]
+
+Business Application, Analytics, and RAG
+
+The application began with Streamlit monitoring and research dashboards, which remain available. Its current interface is a compact React application backed by a Python API, with Game Desk and Research & Review views. A trader selects a team and adjustment horizon, then changes tendencies toward three-point attempts, two-point attempts, turnovers or free throws, together with pace. These settings change relative sampling weights, not guaranteed event frequencies or shooting accuracy. Baseline and scenario start from the same state and use equal simulation budgets. [4,7]
+
+Game Desk displays margin and total distributions, expected outcomes, win probability and spread-cover probability. The interface also shows achieved event rates so users can inspect what the weighting actually produced. The system does not calculate moneyline odds or publish sportsbook prices.
+
+Business Application, Analytics, and RAG (continued)
+
+Research & Review connects 2,100 versioned documents to 12,762 traceable passages. Guardian news, official NBA injury reports and labeled injury summaries are embedded with BGE-M3 and indexed in Qdrant. Retrieval returns evidence; OpenAI produces a cited answer, while Atlas supports full-source inspection. Source IDs, revisions, URLs, dates and page references preserve provenance. A real retrieval-and-answer workflow was verified. Current research is retrospective: document dates must be checked before using evidence to explain a historical decision. [5]
+
+The business benefit is a consistent workflow for investigating evidence and testing an assumption. A news report informs the trader’s judgment; it does not automatically assign a numerical adjustment. This separation makes reasoning inspectable and avoids presenting scenario sensitivity as a causal effect.
+
+Data Warehouse, ETL/ELT, and Insights
+
+A read-only RDS extraction filtered 13.59 million events into 12,466,438 regular-season records and wrote season-partitioned Parquet. EMR Spark grouped records by season and game, ordered events, and reconstructed offensive possessions. Processing accounted for rebounds, turnovers, free throws, same-clock events and period endings. Audit outputs distinguish accepted games, partial games with valid retained segments, quarantined games and missing event data. Problematic segments remain identifiable rather than silently becoming zero-point outcomes. [3]
+
+The S3 warehouse has possession facts, separate technical-free-throw facts, and game, team and date dimensions. A possession identifies its game, period, starting event and rule version; measures include points, duration and event counts. The date dimension joins through dim_game, giving the model a snowflake-style date relationship. These are logical relationships in Parquet, with ETL checks rather than database-enforced foreign keys. Exhibit B shows the model and a decision-oriented query.
+
+Data Warehouse, ETL/ELT, and Insights (continued)
+
+The resulting 4,820,532 possessions include 2,987,411 from valid segments of partial games—about 62% of the usable warehouse. Discarding every partial game would remove most retained history. The pipeline therefore preserves qualified segments while keeping quality flags available for analysis. A 100-game reference comparison matched 18,325 possession rows; season and game-level counts were also reconciled. This checks reconstruction consistency, not predictive accuracy. [3]
+
+The simulation model uses 4,732,898 eligible possessions dated before the demonstration game. It samples paired points and duration, updates the simulated state and repeats through the remaining game. When effective sample size is below 30, matching broadens progressively. A recorded comparison produced minimum effective sample sizes of 31.62 and 31.49, illustrating why raw dataset size alone cannot guarantee adequate support for every state. [4]
+
+In the recorded opening-state scenario, increasing Dallas’s three-point attempt tendency to 1.25× changed expected margin from +1.73 to +2.84 and spread coverage from 35.6% to 40.8%; expected total moved only from 210.11 to 210.52. The actionable lesson is to inspect spread and total sensitivity separately. With 500 paths per side, a single win-probability estimate has roughly two percentage points of Monte Carlo standard error; this example is not evidence of a reliable betting edge. [4,7]
+
+AWS Deployment and Production Readiness
+
+The deployed pilot uses RDS, EMR and private S3 storage, with the Python API, React/Streamlit interfaces and Qdrant running locally; Atlas is a separate managed service. Restart automation uploads versioned code and verifies a 500+500 response through an S3 bridge. Full production still requires a live feed, hosted authenticated API, operational persistence, calibration and latency validation. Consecutive requests took 16.07 then 4.94 seconds of server computation in one check, so steady-state responsiveness cannot be inferred from a single run. [4,7]

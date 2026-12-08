@@ -1,0 +1,66 @@
+{
+  "experiment": "recent-tiers-five-games-v1",
+  "warehouse": "s3://draftkings-datalake/nba-sim/warehouse/regular-season/regular-20261129-mx2nzjyg",
+  "selection": "Demo plus first four replay-valid accepted 2023 games with >=210 possessions, sorted by SHA256('trader70-v1:' + game_id); 27 candidates failed replay integrity; no forecast/P&L filtering",
+  "games": [
+    {
+      "game_id": "0022201224",
+      "date": "2023-04-09",
+      "label": "San Antonio at Dallas"
+    },
+    {
+      "game_id": "0022200626",
+      "date": "2023-01-12",
+      "label": "Oklahoma City at Philadelphia"
+    },
+    {
+      "game_id": "0022200674",
+      "date": "2023-01-18",
+      "label": "Indiana at Oklahoma City"
+    },
+    {
+      "game_id": "0022200892",
+      "date": "2023-02-23",
+      "label": "Oklahoma City at Utah"
+    },
+    {
+      "game_id": "0022201170",
+      "date": "2023-04-02",
+      "label": "San Antonio at Sacramento"
+    }
+  ],
+  "decisions_per_game": 10,
+  "active_home_possessions": 10,
+  "correct_decisions_per_game": 8,
+  "mask_repeats": 20,
+  "seed": 20261207,
+  "up_multiplier": 1.5,
+  "paths_per_forecast": 1000,
+  "partitions": 4,
+  "theoretical_hold": 0.045,
+  "probability_clip": 0.05,
+  "handles_per_game": [
+    25000,
+    100000,
+    500000
+  ],
+  "home_stake_fractions": [
+    0.3,
+    0.5,
+    0.7
+  ],
+  "scenario_volume_retention": [
+    0.75,
+    1.0
+  ],
+  "batch_costs": [
+    50,
+    250,
+    1000
+  ],
+  "market_benchmark": "unavailable: no verified historical DraftKings closing spread/total or moneyline for these games",
+  "cost_basis": "Hypothetical incremental cost for the entire five-game experiment; not a measured AWS bill or full project investment",
+  "customer_response": "Imposed volume retention; same home stake fraction under both policies; no execution latency in base case",
+  "skill_assumption": "Eight of ten next-window directions correct per game, hindsight-assisted",
+  "recency_policy": "recent_tiers"
+}

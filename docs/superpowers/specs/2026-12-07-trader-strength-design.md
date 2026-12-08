@@ -1,0 +1,13 @@
+# Reused-model trader strength comparison
+
+User-approved scope, 2026-12-07: run 1.5, 1.8 and 2.0; retain ten decision starts per game, ten-home-possession validity and the same five games. Reuse the completed 1.2 experiment, its baseline predictions, seeds, decisions and five pregame model pools. New cluster supplied by user: j-00983591DA2OAIULI3YF. No new worktree; continue in the existing feature branch. No commits or pushes requested.
+
+Only trader strength changes in simulation. Recent-history weighting and checkpoint selection stay fixed. Each start computes six new forecasts: up/down for each of three strengths. No 1.2 forecasts, baseline forecasts, historical aggregation or warehouse rebuild may run. Budget: 50 starts x 6 x 1,000 = 300,000 new full remaining-game paths. Batch all six variants into one Spark job/start and construct each partition's model once; no persistent cross-game cache.
+
+Summarize 70% and the previously requested 80% skill assumptions. Preserve every original seven-correct mask. Construct each eight-correct mask by upgrading one of its three incorrect calls using an independent fixed RNG; all strengths share identical masks. These are imposed hindsight direction accuracies, not observed human skill. Recalculate 1.2/80% from its existing up/down forecasts without any simulation. Source 1.2/70% results must reproduce exactly within floating-point tolerance.
+
+Before reuse require the source success marker, unique complete 50-start evidence, matching game IDs/dates, original configuration (seed, budget, horizon, pricing/handle/cost rules), matched path seeds and engine source checksum, and five manifests with date cutoffs strictly before their games and model paths inside the source run. Refuse missing/duplicate evidence or changed baseline-affecting settings rather than silently mixing experiments.
+
+Save new evidence and all eight reports (four strengths x two accuracy assumptions), comparison CSV/Markdown and success marker under a new immutable run prefix. Outcomes may improve or worsen; report all groups. Quote ROI only under the unchanged hypothetical betting ledger and cost grid; no actual DraftKings odds or wager-flow data are introduced. Existing source artifacts and old summary remain unchanged. These are development sensitivity results on previously examined games.
+
+Use one finite Step, refuse existing active Steps, never create/terminate clusters or change the Game Desk Bridge. User supplied a fresh cluster and authorized these calculations; proceed when WAITING/RUNNING with Spark and sufficient idle policy, after offline checks and final review.

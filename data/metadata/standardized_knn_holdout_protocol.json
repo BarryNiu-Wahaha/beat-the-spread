@@ -1,0 +1,35 @@
+{
+  "validation_games": [
+    "0022200626",
+    "0022200674",
+    "0022200892",
+    "0022201170",
+    "0022201224"
+  ],
+  "test_game": {
+    "game_id": "0022201219",
+    "date": "2023-04-09",
+    "home_team_id": 1610612748,
+    "away_team_id": 1610612753
+  },
+  "selection": "First accepted non-validation game on 2023-04-09 with ten valid disjoint home windows, ordered by SHA256(knn-holdout-v1:<game_id>).",
+  "weights": [
+    1.0,
+    1.2,
+    1.5,
+    2.0
+  ],
+  "primary": "mean total absolute error; tie favors smaller multiplier",
+  "k": 3,
+  "standardize": true,
+  "neighbors": [
+    3,
+    5
+  ],
+  "tie_order": [
+    "total_absolute_error",
+    "weight",
+    "k"
+  ],
+  "scale_fit": "Population SD of the time and margin bins within pregame offensive team and period, weighted by historical possession counts. Constant feature uses scale 1."
+}

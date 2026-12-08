@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Five-game validation</title>
+<style>body{font:17px system-ui;max-width:1100px;margin:3em auto;color:#202a35}
+table{border-collapse:collapse}td,th{padding:.55em;text-align:right;border-bottom:1px solid #ccc}
+td:first-child{text-align:left}</style><h1>How much does trader judgment add?</h1>
+<p>Five selected 2023 NBA games, ten starts per game, 1,000 simulated paths per forecast.
+Lower errors indicate better forecasts. Margin and total errors are measured in points.</p>
+<table><tr><th>Policy</th><th>Margin MAE</th><th>Total MAE</th><th>Brier</th>
+<th>Gross gain ($)</th><th>Gross range ($)</th><th>Net gain ($)</th><th>Scenario ROI</th></tr><tr><td>Rule-based automatic</td><td>9.561</td><td>22.131</td><td>0.16155</td><td colspan='4'>Reference for this engine</td></tr><tr><td>Rule-based one control</td><td>9.527</td><td>22.156</td><td>0.16002</td><td>+3,136</td><td>-3,395 to +7,258</td><td>+2,886</td><td>1154.5%</td></tr><tr><td>Rule-based five controls</td><td>9.609</td><td>21.890</td><td>0.16081</td><td>+1,825</td><td>-10,632 to +8,891</td><td>+1,575</td><td>629.9%</td></tr><tr><td>KNN automatic</td><td>9.634</td><td>20.147</td><td>0.16184</td><td colspan='4'>Reference for this engine</td></tr><tr><td>KNN five controls</td><td>9.658</td><td>19.933</td><td>0.16471</td><td>-3,237</td><td>-15,109 to +3,732</td><td>-3,487</td><td>-1395.0%</td></tr></table><p>Each financial comparison uses that engine’s automatic policy as its reference.
+Assume $100,000 of new handle per game, evenly split between sides, generated moneyline prices, unchanged volume
+and $250 incremental cost across five games. Net gain equals incremental gross profit less $250.</p>
+<p>At each start a trader can change three-point attempts, two-point attempts, turnovers, offensive free throws
+and pace. Each upward adjustment is 1.5× and each downward adjustment is its reciprocal. Eight of ten calls
+per game follow the hindsight directions. In a joint call the non-tied directions move correctly or incorrectly
+together. The gross range reflects 20 placements of the mistakes. The KNN comparison preserves the original calls.</p>
+<h2>Automatic predictions by game</h2><table><tr><th>Retrieval</th><th>NBA game ID</th>
+<th>Margin MAE</th><th>Total MAE</th></tr><tr><td>Rule-based automatic</td><td>0022201224</td><td>9.18</td><td>20.14</td></tr><tr><td>Rule-based automatic</td><td>0022200626</td><td>16.22</td><td>18.12</td></tr><tr><td>Rule-based automatic</td><td>0022200674</td><td>10.55</td><td>9.59</td></tr><tr><td>Rule-based automatic</td><td>0022200892</td><td>4.09</td><td>22.10</td></tr><tr><td>Rule-based automatic</td><td>0022201170</td><td>7.77</td><td>40.70</td></tr><tr><td>KNN automatic</td><td>0022201224</td><td>9.33</td><td>18.93</td></tr><tr><td>KNN automatic</td><td>0022200626</td><td>16.12</td><td>16.05</td></tr><tr><td>KNN automatic</td><td>0022200674</td><td>10.63</td><td>7.66</td></tr><tr><td>KNN automatic</td><td>0022200892</td><td>4.23</td><td>19.61</td></tr><tr><td>KNN automatic</td><td>0022201170</td><td>7.87</td><td>38.48</td></tr></table>
+<p>These five previously examined games provide a development comparison. Actual trader decisions,
+DraftKings prices, customer stakes and project costs are unavailable.</p>

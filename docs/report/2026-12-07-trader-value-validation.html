@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trader Value Validation — Five-Game Pilot</title>
+<style>
+body{margin:0;background:#f3f5f7;color:#17212b;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1080px;margin:32px auto;padding:36px;background:white;border-radius:14px}h1{font-size:30px;line-height:1.2;margin:8px 0 16px}h2{font-size:20px;margin-top:32px}p{max-width:920px}.eyebrow{color:#526574;font-size:12px;letter-spacing:.1em;text-transform:uppercase}.finding{padding:18px 22px;border-left:4px solid #ad3b35;background:#fff3f1}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}.card{padding:18px;border:1px solid #dce2e7;border-radius:8px}.number{display:block;font-size:31px;font-weight:650;color:#a5322d}.label{font-size:13px;color:#526574}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}th,td{text-align:right;padding:10px 12px;border-bottom:1px solid #e1e6ea;font-variant-numeric:tabular-nums}th{background:#f1f4f6;font-weight:600}th:first-child,td:first-child{text-align:left}.note{color:#526574;font-size:13px}.tag{display:inline-block;background:#edf1f5;padding:4px 9px;border-radius:4px;font-size:12px}code{overflow-wrap:anywhere;font-size:12px}ul{padding-left:22px}@media(max-width:700px){main{margin:0;padding:20px;border-radius:0}.cards{grid-template-columns:1fr}table{font-size:12px}th,td{padding:8px 4px}}@media print{body{background:white}main{max-width:none;margin:0;padding:0;border-radius:0}.cards,.finding,table{break-inside:avoid}h2{break-after:avoid}body{font-size:12px}.note{font-size:11px}}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">Leadership briefing · Measured pilot · December 7, 2026</div>
+<h1>Does 70% accurate trader judgment create economic value?</h1>
+<p class="finding"><strong>The pilot did not demonstrate positive incremental value under the tested rules.</strong> Across five historical games, the assumed trader judgments slightly worsened forecast scores on average. The primary hypothetical trading case produced a mean incremental gross loss of $132.37 before the assumed $250 batch cost.</p>
+<p><span class="tag">5 historical games</span> <span class="tag">50 decision starts</span> <span class="tag">150,000 simulated full-game paths</span> <span class="tag">20 error-placement scenarios</span></p>
+<div class="cards">
+<div class="card"><span class="number">−$132</span><span class="label">Mean incremental gross P&amp;L, five games</span></div>
+<div class="card"><span class="number">−$382</span><span class="label">After a hypothetical $250 incremental batch cost</span></div>
+<div class="card"><span class="number">−152.9%</span><span class="label">Conditional ROI: (incremental gross P&amp;L − cost) / cost</span></div>
+</div>
+<p class="note">Primary assumptions: $100,000 of new bets per game; 50% of stakes on each team; the same total betting volume after repricing; new bets accepted after each forecast; zero execution delay in this base case. This is a simulated moneyline ledger, including overtime. The $250 is an assumed five-game incremental cost, not a measured AWS bill or the project's full development investment.</p>
+
+<h2>1. What was tested</h2>
+<p>Ten nonoverlapping decision windows were fixed in each game. At each start, the trader judged the direction of one home-team behavior over the next ten home possessions: three-point attempts, two-point attempts, turnovers, offensive free throws, or pace. Future observations established the hindsight direction. Each game was assigned exactly seven correct and three reversed judgments, repeated over twenty fixed error-placement scenarios.</p>
+<p>Correct and incorrect judgments used fixed reciprocal weight adjustments of 1.2 and 1/1.2. Every start received baseline, up-weight and down-weight forecasts, each with 1,000 full remaining-game paths and matched random seeds. All five historical models used data strictly before their target game's date. The 70% accuracy was an imposed assumption, not a measured human skill level.</p>
+
+<h2>2. Prediction performance</h2>
+<p>Scores average the ten starts within each game and give the five games equal weight. Scenario scores average twenty error-placement arrangements. Lower scores are better.</p>
+<table>
+<thead><tr><th>Metric</th><th>Baseline</th><th>70% judgment scenario</th><th>Change in error</th></tr></thead>
+<tbody>
+<tr><td>Home-win Brier score</td><td>0.14310</td><td>0.14403</td><td>+0.00093</td></tr>
+<tr><td>Final-margin mean absolute error</td><td>8.290 points</td><td>8.332 points</td><td>+0.042 points</td></tr>
+<tr><td>Final-total mean absolute error</td><td>25.459 points</td><td>25.530 points</td><td>+0.071 points</td></tr>
+</tbody></table>
+<p>The changes are small. This pilot provides no evidence of a reliable forecast improvement from this judgment-to-weight mapping. It does not establish statistical significance; Monte Carlo error and the very small game sample remain material limitations.</p>
+
+<h2>3. Where the money goes — primary hypothetical case</h2>
+<table>
+<thead><tr><th>Five-game cash flow</th><th>Baseline pricing</th><th>Scenario pricing, mean</th></tr></thead>
+<tbody>
+<tr><td>Home-side customer stakes</td><td>$250,000.00</td><td>$250,000.00</td></tr>
+<tr><td>Away-side customer stakes</td><td>$250,000.00</td><td>$250,000.00</td></tr>
+<tr><td>Total stakes received</td><td>$500,000.00</td><td>$500,000.00</td></tr>
+<tr><td>Gross payouts, including returned principal</td><td>$393,284.76</td><td>$393,417.13</td></tr>
+<tr><td>Sportsbook gross P&amp;L</td><td>$106,715.24</td><td>$106,582.87</td></tr>
+<tr><td>Realized hold: gross P&amp;L / stakes</td><td>21.343%</td><td>21.317%</td></tr>
+</tbody></table>
+<p>The incremental gross P&amp;L ranged from <strong>−$2,762.14 to +$2,044.17</strong> across the twenty error-placement scenarios; its mean was <strong>−$132.37</strong>. With the $250 batch cost, net incremental P&amp;L ranged from −$3,012.14 to +$1,794.17, with a mean of −$382.37. The range describes where the three errors occurred in these fixed games; it is not a confidence interval.</p>
+<p>Both policies use the same proportional pricing rule: decimal odds = 0.955 / clipped probability. The 4.5% pricing parameter implies an <strong>overround of 4.712%</strong>. Probabilities are clipped to 5%–95% to keep offered decimal odds above one; seven of fifty quotes were clipped in each policy. Realized holds above are five-game outcomes under imposed stake flows, not expected margins or observed industry holds. Previously accepted bets are never repriced.</p>
+
+<h2>4. Incremental gross P&amp;L by game</h2>
+<p>Same $100,000/game, 50:50 stake split and unchanged-volume assumptions; means across twenty error placements, before batch cost.</p>
+<table>
+<thead><tr><th>Game</th><th>Date</th><th>Game ID</th><th>Mean incremental gross P&amp;L</th></tr></thead>
+<tbody>
+<tr><td>San Antonio at Dallas</td><td>2023-04-09</td><td>0022201224</td><td>−$58.17</td></tr>
+<tr><td>Oklahoma City at Philadelphia</td><td>2023-01-12</td><td>0022200626</td><td>−$452.80</td></tr>
+<tr><td>Indiana at Oklahoma City</td><td>2023-01-18</td><td>0022200674</td><td>−$39.61</td></tr>
+<tr><td>Oklahoma City at Utah</td><td>2023-02-23</td><td>0022200892</td><td>+$276.62</td></tr>
+<tr><td>San Antonio at Sacramento</td><td>2023-04-02</td><td>0022201170</td><td>+$141.59</td></tr>
+<tr><td><strong>Total</strong></td><td></td><td></td><td><strong>−$132.37</strong></td></tr>
+</tbody></table>
+
+<h2>5. Investment interpretation</h2>
+<p><strong>Accurate directional judgments about basketball behavior did not produce a demonstrated betting edge under this fixed weighting and pricing protocol.</strong> The current evidence supports further validation and model diagnosis before a profitability claim. It does not establish the project's full investment ROI.</p>
+<p>The existing baseline's total-score error also merits investigation. A stronger investment case requires independently recorded trader decisions, more games, actual market quotes, a supported customer-response model, sufficient simulation precision, execution-latency checks and measured project costs. These remain future validation needs, not completed results.</p>
+
+<h2>6. Scope and audit trail</h2>
+<ul>
+<li>No verified DraftKings historical closing spreads, totals or moneylines were available for these five games. The baseline is this project's engine, and both pricing policies are hypothetical.</li>
+<li>The original demo game was retained. Four further games were selected by a fixed hash order after replay-integrity filtering. Twenty-seven accepted candidates failed the stricter clock/score checks. This is a selected five-game case study, not a representative sample.</li>
+<li>The full sensitivity grid includes $25k/$100k/$500k handle per game, 30%/50%/70% home stake share, 75%/100% scenario volume retention, and $50/$250/$1,000 batch costs. All scenarios are retained in the machine-readable report; the primary case was specified before final aggregation.</li>
+<li>Independent readback verified all 50 starts, 150 forecasts of 1,000 paths, all pregame date cutoffs, exact seven-of-ten masks, and recomputed all 1,080 batch ledger/ROI rows. The offline suite ran 99 tests: 98 passed and one local-Java fixture was skipped.</li>
+</ul>
+<p class="note">EMR Step <code>s-08271222GFE5NVHJZ94X</code> completed December 7, 2026 at 16:03:33 America/New_York. Step runtime: about 32 minutes 15 seconds. Run ID: <code>20261207T203114Z-af1e9658</code>. Source, configuration, model manifests, evidence and raw reports are saved under <code>s3://draftkings-datalake/nba-sim/simulation/validation/trader70/20261207T203114Z-af1e9658/</code>. This briefing rounds monetary figures for display; the JSON/CSV artifacts retain calculation precision.</p>
+</main></body></html>

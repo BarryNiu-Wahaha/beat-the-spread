@@ -19,6 +19,17 @@ The simulation informs spread and total(over/under) analysis. It estimates win p
 3. **Compare outcomes.** Run baseline and scenario simulations from the same state and compare win chance, expected margin, final total, spread coverage, and both outcome distributions.
 4. **Review evidence.** Search research documents, inspect their sources, and generate a cited answer in Research & Review. Evidence supports a human decision; the scenario is not presented as a causal effect.
 
+## Two ways to simulate the next possession
+
+1. **Conditional filtering (Game Desk).** At each possession start, the engine looks for historical possessions matching the offensive team, period, time range, score-margin range, and possession start type. If the matching group has too little historical support, the engine uses a broader group. It samples one outcome, updates the score and clock, and repeats until the game ends.
+2. **K-nearest neighbors (KNN).** At each simulated possession, the engine finds nearby historical state groups for the same offensive team and period. The standardized model measures differences in time remaining and score margin using pregame historical standard deviations and applies a penalty for a different start type. It selects a group by similarity and historical weight, then samples one possession outcome from that group. Trader adjustments can change the sampling weights. Each path advances possession by possession to a final score.
+
+### Final validation and held-out test
+
+Both stages used **standardized KNN**. On five validation games with ten decision points each, we compared neighbor counts and trader-weight multipliers. At each point, 1,000 simulated paths produced a distribution of final scores. We compared the **mean simulated final total** with the actual final total and selected the configuration with the lowest mean absolute error (MAE).
+
+The selected configuration, **K = 3 and a 1.2× trader multiplier**, was locked before testing on a sixth game, Orlando at Miami. Across its ten decision points, total-score MAE was **19.22 points for automatic KNN** and **18.67 with simulated trader input**. Final-margin MAE was 10.96 and 10.97 points, respectively. The experiment assumed eight of ten joint trader calls followed the hindsight direction. [Validation protocol and run ledger](docs/handoffs/2026-12-07-validation-run-ledger.md)
+
 ## Engineering highlights
 
 | Area | Implemented work and evidence |

@@ -1,0 +1,144 @@
+{
+  "selected": [
+    {
+      "game_id": "0022201224",
+      "date": "2023-04-09",
+      "home_team_id": 1610612742,
+      "away_team_id": 1610612759
+    },
+    {
+      "game_id": "0022200626",
+      "date": "2023-01-12",
+      "home_team_id": 1610612755,
+      "away_team_id": 1610612760
+    },
+    {
+      "game_id": "0022200674",
+      "date": "2023-01-18",
+      "home_team_id": 1610612760,
+      "away_team_id": 1610612754
+    },
+    {
+      "game_id": "0022200892",
+      "date": "2023-02-23",
+      "home_team_id": 1610612762,
+      "away_team_id": 1610612760
+    },
+    {
+      "game_id": "0022201170",
+      "date": "2023-04-02",
+      "home_team_id": 1610612758,
+      "away_team_id": 1610612759
+    }
+  ],
+  "rejected": [
+    {
+      "game_id": "0022200778",
+      "reason": "Replay scores differ from final score"
+    },
+    {
+      "game_id": "0022200854",
+      "reason": "Invalid replay boundary at index 145"
+    },
+    {
+      "game_id": "0022200725",
+      "reason": "Replay scores differ from final score"
+    },
+    {
+      "game_id": "0022201167",
+      "reason": "Invalid replay boundary at index 22"
+    },
+    {
+      "game_id": "0022201040",
+      "reason": "Invalid replay boundary at index 39"
+    },
+    {
+      "game_id": "0022201052",
+      "reason": "Invalid replay boundary at index 149"
+    },
+    {
+      "game_id": "0022200774",
+      "reason": "Invalid replay boundary at index 150"
+    },
+    {
+      "game_id": "0022201006",
+      "reason": "Invalid replay boundary at index 121"
+    },
+    {
+      "game_id": "0022200765",
+      "reason": "Invalid replay boundary at index 59"
+    },
+    {
+      "game_id": "0022200983",
+      "reason": "Invalid replay boundary at index 115"
+    },
+    {
+      "game_id": "0022200552",
+      "reason": "Replay scores differ from final score"
+    },
+    {
+      "game_id": "0022200551",
+      "reason": "Invalid replay boundary at index 92"
+    },
+    {
+      "game_id": "0022201199",
+      "reason": "Replay scores differ from final score"
+    },
+    {
+      "game_id": "0022200902",
+      "reason": "Replay scores differ from final score"
+    },
+    {
+      "game_id": "0022201179",
+      "reason": "Invalid replay boundary at index 41"
+    },
+    {
+      "game_id": "0022200927",
+      "reason": "Invalid replay boundary at index 163"
+    },
+    {
+      "game_id": "0022200709",
+      "reason": "Invalid replay boundary at index 12"
+    },
+    {
+      "game_id": "0022200678",
+      "reason": "Invalid replay boundary at index 48"
+    },
+    {
+      "game_id": "0022200632",
+      "reason": "Replay scores differ from final score"
+    },
+    {
+      "game_id": "0022200811",
+      "reason": "Invalid replay boundary at index 75"
+    },
+    {
+      "game_id": "0022200615",
+      "reason": "Invalid replay boundary at index 48"
+    },
+    {
+      "game_id": "0022201157",
+      "reason": "Invalid replay boundary at index 119"
+    },
+    {
+      "game_id": "0022201230",
+      "reason": "Invalid replay boundary at index 37"
+    },
+    {
+      "game_id": "0022201186",
+      "reason": "Replay scores differ from final score"
+    },
+    {
+      "game_id": "0022200608",
+      "reason": "Invalid replay boundary at index 54"
+    },
+    {
+      "game_id": "0022200590",
+      "reason": "Replay scores differ from final score"
+    },
+    {
+      "game_id": "0022200820",
+      "reason": "Invalid replay boundary at index 112"
+    }
+  ]
+}

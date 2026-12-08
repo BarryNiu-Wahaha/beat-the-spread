@@ -126,12 +126,14 @@ def _validate(weights, state, team_id):
 
 
 def run_paths(model, state, weights, team_id, seed, path_ids,
-              active_possessions=None):
+              active_possessions=None, diagnostic_possessions=None):
     """Generate one complete remaining-game outcome per path ID."""
     _validate(weights, state, team_id)
     team_id = int(team_id)
     if active_possessions is not None and active_possessions < 0:
         raise ValueError("active_possessions cannot be negative")
+    if diagnostic_possessions is not None and diagnostic_possessions < 0:
+        raise ValueError("diagnostic_possessions cannot be negative")
     home, away = int(state["home_team_id"]), int(state["away_team_id"])
     outcomes = []
     for path_id in path_ids:
@@ -171,7 +173,8 @@ def run_paths(model, state, weights, team_id, seed, path_ids,
             elapsed = min(clock, duration)
             if duration <= clock:
                 score[offense] += int(row["offense_points"])
-                if offense == team_id:
+                if offense == team_id and (diagnostic_possessions is None
+                                            or target_starts <= diagnostic_possessions):
                     sampled_target += 1
                     sampled_duration += duration
                     for name, column in FEATURES.items():

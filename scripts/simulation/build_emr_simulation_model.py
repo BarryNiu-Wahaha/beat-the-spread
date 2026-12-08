@@ -18,7 +18,7 @@ OUTCOME_COLUMNS = ("offense_points", "duration_seconds", "fg2_attempts",
                    "fg3_attempts", "offensive_ft_attempts", "turnovers", "end_type")
 
 
-def prepare_historical_rows(games, audits, facts, target_game_id):
+def prepare_historical_rows(games, audits, facts, target_game_id, recency_policy="half_life"):
     """Keep every valid accepted/partial possession before the replay date."""
     targets = (games.where(F.col("game_id") == target_game_id)
                .select("game_date", "home_team_id", "away_team_id").collect())
@@ -42,6 +42,11 @@ def prepare_historical_rows(games, audits, facts, target_game_id):
                    & (F.col("end_type") != "period_end")))
     days = F.datediff(F.lit(target.game_date), F.col("source_date"))
     recency = F.greatest(F.lit(0.1), F.pow(F.lit(2.0), -days / F.lit(365.25 * 3)))
+    if recency_policy == "recent_tiers":
+        recency = (F.when(days < 365.25, 1.0).when(days < 730.5, 0.5)
+                   .when(days < 1095.75, 0.25).otherwise(0.02))
+    elif recency_policy != "half_life":
+        raise ValueError(f"Unknown recency policy: {recency_policy}")
     shared = (F.when((F.col("source_home") == target.home_team_id)
                      | (F.col("source_away") == target.home_team_id), 1).otherwise(0)
               + F.when((F.col("source_home") == target.away_team_id)

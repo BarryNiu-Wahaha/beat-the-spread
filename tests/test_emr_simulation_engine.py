@@ -80,6 +80,18 @@ class CompactEngineTests(unittest.TestCase):
         self.assertEqual(summary["sampled_rates"]["2pt"], 1.0)
         self.assertEqual(summary["sampled_mean_duration"], 10.0)
 
+    def test_diagnostic_horizon_counts_only_first_home_starts_without_truncating_game(self):
+        model = CompactModel([pool_row("all", points=2, duration=10, count=100)])
+        state = {**STATE, "clock": 60}
+        complete = run_paths(model, state, {}, 1, seed=42, path_ids=range(2))
+        limited = run_paths(model, state, {}, 1, seed=42, path_ids=range(2),
+                            diagnostic_possessions=1)
+        self.assertEqual(sum(row["sampled_target_possessions"] for row in complete), 6)
+        self.assertEqual(sum(row["sampled_target_possessions"] for row in limited), 2)
+        self.assertEqual([(r["margin"], r["total"]) for r in complete],
+                         [(r["margin"], r["total"]) for r in limited])
+        self.assertEqual(summarize(limited, 0)["sampled_mean_duration"], 10)
+
     def test_distributed_batches_merge_exact_path_counts(self):
         class Broadcast:
             def __init__(self, value):

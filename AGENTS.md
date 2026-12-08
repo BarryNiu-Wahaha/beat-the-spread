@@ -1,15 +1,19 @@
-﻿# Project Goals & Repository Guidelines
+# Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-04（新 EMR Bridge 与 React 页面复验）**；最近决定与交接更新：**2026-12-04（本地数据分类与 odds 删除）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-07（五场调参、第六场测试及扩展验证归档）**；最近决定与交接更新：**2026-12-07（全部 12 次验证作业已归档）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
 每次读取本文件开始或恢复项目工作时，必须检查 [docs/handoffs/](docs/handoffs/) 的文件清单，并阅读与当前任务相关的最新交接文档。不能只依赖之前会话的记忆或本文件中的摘要。
 
-当前交接入口（更新于 2026-12-04；路径相对于仓库根目录）：
+当前交接入口（更新于 2026-12-07；路径相对于仓库根目录）：
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
+| 全部验证运行与最终结果 | [逐跑交接总账](docs/handoffs/2026-12-07-validation-run-ledger.md) | 12 次提交，10 次完成、2 次取消。标准化 K=3、1.2 倍在第六场总分 MAE 改善 0.550 分；后续 K=10 已完成，K=20 已取消。此前三份主题交接保留。 |
+| KNN 比赛状态检索与五场验证 | [KNN 分支与五项联合调整结果](docs/handoffs/2026-12-07-knn-state-validation.md) | 用户批准独立 KNN 验证分支。近期权重下五项联合 1.5× 的分差／总分 MAE 为 9.609／21.890。联合 2.0× 已取消，集群保留。 |
+| 当前任务：更强 trader 权重 | [1.5／1.8／2.0 复用实验](docs/handoffs/2026-12-07-trader-strength-sweep.md) | Step `s-07050781YNQ8C1GBJ2T1` COMPLETED，50节点／300,000新路径；模型／自动baseline／1.2复用。主对照是自动1.0 vs 人工调整，70%／80%均报告。1.5/80%假设账本平均毛利增量+$1,461.22但范围跨零；预测改善微小不一致，非稳定盈利证据。历史检索权重未改 |
+| 当前任务：五场 trader 价值评估 | [假设 70% 判断准确率的批量实验](docs/handoffs/2026-12-07-trader-value-validation.md) | Step `s-08271222GFE5NVHJZ94X` COMPLETED，50/50 时点、150,000 路径、账本独立复算通过。主假设情景增量毛利 −$132.37，成本假设 $250 时 ROI −152.9%；预测误差略增，未证明正向增益。无真实 DraftKings closing spread/total |
 | 当前本地数据目录 | [数据分类、路径迁移与 odds 删除](docs/handoffs/2026-12-04-local-data-organization.md) | 新闻归入 collected/news、伤病归入 collected/injuries；SQLite/RAG 活跃路径保持；按用户要求删除本地 odds 四批九文件；旧路径参见 data/metadata 迁移表 |
 | 当前 main 集成与 Trader Ops OLTP | [UI 合并与精选 OLTP 建表脚本](docs/handoffs/2026-12-03-ui-main-and-trader-ops-oltp.md) | UI 分支快进合入 `main`；只引入 Trader Ops 核心 OLTP 建表 DDL，未引入该分支 monitor/前端和模拟记录表；未执行数据库 DDL |
 | 当前 React 界面与 Python API | [Game Desk 双视图、手动重跑和新 EMR 集群](docs/handoffs/2026-12-03-game-desk-react-ui.md) | 12 月 4 日最新集群 `j-016646326ZM7OEXXH271` 的 Step `s-0197814201CV76WATOWQ` 通过 500+500；本地 API 已切换新 Bridge，浏览器两侧分布实测通过 |
@@ -248,6 +252,19 @@ python scripts/data_ingestion/collect_odds_to_mongodb.py --import-file PATH_TO_S
 - 每次实质工作后维护本文件的日期、证据与下一步，保持一个当前目标，不靠堆叠互相冲突的历史计划记录进度。
 
 ## 12. 下一步与本次整理记录
+
+### 2026-12-07 更强 Trader 权重复用实验
+
+- 用户确认新增 1.5、1.8、2.0，原 1.2 不重算；每场仍十个节点、有效十主队回合。复用原模型和预测，新计算 300 份／300,000 条路径，分别汇总七对三错与八对二错。新集群 `j-00983591DA2OAIULI3YF` 已只读检查 WAITING／Spark／AutoTerminate=false。
+- 当前尚未改近三年 recency／球队／状态匹配等内部历史样本规则；用户问及该项已明确说明。该改动需另建模型对照，不可将本次 trader 倍率变化冒称检索权重改变。状态及后续实际证据见[强度实验交接](docs/handoffs/2026-12-07-trader-strength-sweep.md)。
+- 新Step于17:44:40 America/New_York COMPLETED，三档新权重每份1000路径，八组结果独立复算通过（8640批量、14400逐场账本、1600评分记录）。用户澄清主比较为**自动无调整1.0 vs 同系统加人为判断**，不是用1.2代替自动组。80%假设下自动分差/总分MAE8.290/25.459，1.5为8.267/25.476、1.8为8.319/25.419、2.0为8.266/25.418。报告见[自动 vs 调整](docs/report/2026-12-07-trader-strength-sweep.html)。
+
+### 2026-12-07 五场 trader 价值实验
+
+- 用户为 leadership presentation 确认五场比赛，假设 trader 预测未来十球队回合的行为变化方向有 70% 正确率；当前目录新分支 `feature/trader-validation-70` 准备。每场十个不重叠窗口、七对三错，固定 1.2/倒数权重和二十组错误时点安排。70% 是人为输入，不是实测技能；允许未来信息构造 oracle 方向，baseline 仍只用赛前数据。
+- 已本地重建并验证演示场及另外四场；数据质量排除 27 个候选，原因保存 metadata。准备独立有限 Spark 作业、默认 dry-run 的提交器、预测误差和假设 moneyline 账本/ROI 报告。原 monitor/Bridge 与 1× 时限验收不属于本次任务。
+- 当前没有五场可核验的 DraftKings 历史 closing spread/total；不将自建 baseline 称为真实市场报价。经济结果须注明投注额、资金比例、客户响应和成本假设，不年化五场结果。用户提供新集群后已只读核对 WAITING、Spark 3.5.8、无活动 Step；实际运行证据见[新交接](docs/handoffs/2026-12-07-trader-value-validation.md)。
+- 新集群单个 Step 于 16:03:33 America/New_York COMPLETED，五场全部完成并下载报告。独立复算核对 1,080 条批量账本及 1,800 条逐场账本；本地 99 项测试运行，98 通过、1 因缺 Java 跳过。主情景每场 $100k、双方各 50%、投注量不变，平均增量毛利 −$132.37；整批假设成本 $250 时净增量 −$382.37、ROI −152.9%。Brier/分差 MAE/总分 MAE 均略差。领导层数字文档见[五场报告](docs/report/2026-12-07-trader-value-validation.html)。不把这些情景数字解释为真实 sportsbook 收益或全项目投资 ROI。
 
 ### 2026-12-03 EMR 自动化与当前分支复验
 

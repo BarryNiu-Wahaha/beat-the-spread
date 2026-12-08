@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Five-game trader validation</title>
+<style>body{font:17px system-ui;max-width:850px;margin:4em auto;color:#182631}
+table{border-collapse:collapse}th,td{text-align:right;padding:.55em;border-bottom:1px solid #ccc}
+td:first-child,td:nth-child(2){text-align:left}</style>
+<h1>Does trader judgment improve the automatic forecast?</h1>
+<p>Five selected 2023 NBA games, ten matched starts per game, 1,000 paths per forecast.
+Trader adjustments use a 1.5× multiplier upward or its reciprocal downward.
+Eight of ten directions per game are assumed correct using hindsight.</p>
+<table><tr><th>History rule</th><th>Metric</th><th>Automatic</th><th>With trader</th>
+<th>Error reduction</th></tr><tr><td>Original</td><td>margin absolute error</td><td>8.2901</td><td>8.2674</td><td>+0.0227</td></tr><tr><td>Original</td><td>total absolute error</td><td>25.4585</td><td>25.4764</td><td>-0.0179</td></tr><tr><td>Original</td><td>brier</td><td>0.1431</td><td>0.1425</td><td>+0.0006</td></tr><tr><td>Recent-weighted</td><td>margin absolute error</td><td>9.5611</td><td>9.5272</td><td>+0.0339</td></tr><tr><td>Recent-weighted</td><td>total absolute error</td><td>22.1311</td><td>22.1564</td><td>-0.0252</td></tr><tr><td>Recent-weighted</td><td>brier</td><td>0.1615</td><td>0.1600</td><td>+0.0015</td></tr></table>
+<p>Positive reduction means lower error. Margin and total errors are measured in points.
+The original rule uses a three-year half-life and a 0.10 floor. The new rule weights the
+four age bands at 1, 0.5, 0.25 and 0.02. The changed baseline reverses the hindsight
+direction at 2 of 50 starts. Both rules use the same 20 placements of incorrect calls.</p>
+<h2>Illustrative financial impact under the new rule</h2>
+<p>Assume $100,000 in new wagers per game, equal money on each side, unchanged volume,
+model-generated moneyline prices and $250 incremental cost across five games.
+Mean incremental gross profit is $3,136.25 (range $-3,394.54 to
+$7,257.69). Net profit is $2,886.25. Scenario ROI is
+1154.5%.</p>
+<p>The range reflects which calls are wrong. Repeated starts share a final score.
+Actual trader decisions, DraftKings prices, betting flows and project costs are unavailable.</p>

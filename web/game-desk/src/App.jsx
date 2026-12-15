@@ -114,7 +114,7 @@ function GameDesk({ data }) {
             const result = await api(`/api/forecast/${submitted.request_id}`)
             if (cancelled) return
             if (result.status === 'pending' && Date.now() >= deadline) {
-              setForecast({ status: 'failed', error: 'Forecast timed out. Check the EMR Step and try another possession.' })
+              setForecast({ status: 'failed', error: 'Forecast timed out. Check the simulation service and try another possession.' })
             } else if (result.status === 'pending') timer = setTimeout(poll, 1600)
             else setForecast(result)
           } catch (error) {
@@ -186,7 +186,7 @@ function GameDesk({ data }) {
       </section>
 
       <section className="forecast panel">
-        <div className="panel-heading"><div><span className="eyebrow">GAME FORECAST</span><h2>Final outcome</h2></div><span className={`status ${forecast.status}`}><i />{forecast.status === 'ready' ? 'Live result' : forecast.status === 'pending' ? 'Calculating' : forecast.status === 'finished' ? 'Final score' : 'Unavailable'}</span></div>
+        <div className="panel-heading"><div><span className="eyebrow">GAME FORECAST</span><h2>Final outcome</h2></div><span className={`status ${forecast.status}`}><i />{forecast.status === 'ready' ? 'Simulated' : forecast.status === 'pending' ? 'Calculating' : forecast.status === 'finished' ? 'Final score' : 'Unavailable'}</span></div>
         {forecast.status === 'failed' && <div className="inline-error">{forecast.error}</div>}
         <div className="metrics">
           <Metric label="HOME WIN" value={shown ? `${(shown.win_prob_home * 100).toFixed(1)}%` : '—'} baseline={scenario ? `${(baseline.win_prob_home * 100).toFixed(1)}%` : null} />
@@ -267,7 +267,7 @@ export default function App() {
   const [error, setError] = useState('')
   useEffect(() => { api('/api/game').then(setData).catch((failure) => setError(failure.message)) }, [])
   return <div className="app-shell">
-    <header className="topbar"><div className="brand"><span className="brand-mark">◎</span><div><strong>GAME DESK</strong><small>NBA SCENARIO MONITOR</small></div></div><nav aria-label="Main views"><button className={view === 'desk' ? 'active' : ''} onClick={() => setView('desk')}>Game Desk</button><button className={view === 'research' ? 'active' : ''} onClick={() => setView('research')}>Research &amp; Review</button></nav><div className="top-status"><i className={data?.service_connected ? 'connected' : ''} />{data?.service_connected ? 'EMR BRIDGE SET' : 'SERVICE OFFLINE'}</div></header>
+    <header className="topbar"><div className="brand"><span className="brand-mark">◎</span><div><strong>GAME DESK</strong><small>NBA SCENARIO MONITOR</small></div></div><nav aria-label="Main views"><button className={view === 'desk' ? 'active' : ''} onClick={() => setView('desk')}>Game Desk</button><button className={view === 'research' ? 'active' : ''} onClick={() => setView('research')}>Research &amp; Review</button></nav><div className="top-status"><i className={data?.service_connected ? 'connected' : ''} />{data?.model_version === 'context_knn_v2' ? 'LOCAL KNN' : data?.service_connected ? 'EMR BRIDGE SET' : 'SERVICE OFFLINE'}</div></header>
     {error ? <div className="load-error">{error}</div> : !data ? <div className="load-state">Loading accepted game replay…</div> : view === 'desk' ? <GameDesk data={data} /> : <Research />}
   </div>
 }

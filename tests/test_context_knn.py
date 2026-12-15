@@ -1,3 +1,4 @@
+import json
 import random
 import unittest
 from types import SimpleNamespace
@@ -5,6 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 
+from scripts.game_monitor.context_forecast import LocalContextService
 from scripts.simulation.context_data import split_games, complete_replays, state_from_row
 from scripts.simulation.context_knn import ContextModel, ContextIndex, cell_key
 from scripts.simulation.context_references import references, analytic_scorer
@@ -98,3 +100,32 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(report["paired_delta_and_95pct"]["control"]["brier"], [0., 0., 0.])
         with self.assertRaises(ValueError):
             summarize(frame.iloc[1:], protocol)
+
+    def test_local_service_keeps_scenarios_separate_and_serializable(self):
+        game = dict(game_id="g", home_team_id=1, away_team_id=2, game_date="2023-03-01")
+        lock = dict(training_cutoff="2023-01-01", version="context_knn_v2",
+                    selected=dict(features=["defense"], k=3), evaluation=dict(paths=40))
+        with self.assertRaises(ValueError):
+            LocalContextService(dict(game, game_date="2022-01-01"), self.index, lock)
+        service = LocalContextService(game, self.index, lock)
+        state = dict(home_team_id=1, away_team_id=2, home_score=90, away_score=70, period=4,
+                     clock=10, offense_team_id=1, start_type="turnover")
+        request = dict(request_id="one", game_id="g", model_version=service.version,
+                       team_id=1, state_index=0, state=state, weights={"3pt": 1.25},
+                       seed=82, spread=-6.5)
+        try:
+            service.send(None, None, request)
+            service.coordinator.future.result(timeout=5)
+            reply = service.receive(None, None)
+            self.assertEqual(reply["status"], "ready", reply.get("error"))
+            self.assertEqual(reply["model_version"], service.version)
+            self.assertEqual(reply["result"]["scenario"]["runs"], 40)
+            json.dumps(reply, allow_nan=False)
+            del request["weights"]
+            service.send(None, None, dict(request, request_id="two"))
+            service.coordinator.future.result(timeout=5)
+            baseline = service.receive(None, None)["result"]
+            self.assertNotIn("scenario", baseline)
+            self.assertEqual(baseline["baseline"], reply["result"]["baseline"])
+        finally:
+            service.close()

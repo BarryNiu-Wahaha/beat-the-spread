@@ -21,9 +21,9 @@ try {
       controlsBottom: document.querySelector('.control-footer').getBoundingClientRect().bottom,
       forecastBottom: document.querySelector('.forecast').getBoundingClientRect().bottom,
     }))
-    assert.ok(desk.scroll <= height + 2, `Game Desk scrolls at ${width}×${height}: ${JSON.stringify(desk)}`)
+    assert.ok(desk.scroll <= height + 2, `Trader Console scrolls at ${width}×${height}: ${JSON.stringify(desk)}`)
     assert.ok(desk.controlsBottom <= height && desk.forecastBottom <= height,
-      `Game Desk clips primary content at ${width}×${height}: ${JSON.stringify(desk)}`)
+      `Trader Console clips primary content at ${width}×${height}: ${JSON.stringify(desk)}`)
     if (process.env.LIVE_FORECAST === '1' && width === 1366) {
       await page.locator('.status.ready').waitFor({ timeout: 130000 })
       assert.match(await page.locator('.forecast-footer').innerText(), /500 base/)
@@ -40,7 +40,7 @@ try {
     }
     await page.screenshot({ path: resolve(output, `desk-${width}x${height}.png`) })
 
-    await page.getByRole('button', { name: 'Research & Review' }).click()
+    await page.getByRole('button', { name: 'Intelligence Hub' }).click()
     await page.getByText('Retrieved evidence').waitFor()
     const research = await page.evaluate(() => ({
       scroll: document.documentElement.scrollHeight,

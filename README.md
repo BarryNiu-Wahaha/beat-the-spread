@@ -1,6 +1,6 @@
 # NBA Play-by-Play Data Pipeline & What-If Simulator
 
-**My team and I built Game Desk to bring human judgment into the prediction loop.** A sportsbook trader may spot a shift in playing style that the historical model misses. During an NBA replay, the trader can translate that observation into a temporary adjustment, rerun the forecast and compare the result with the unchanged baseline.
+**My team and I built Trader Console and Intelligence Hub to bring human judgment into the prediction loop.** A sportsbook trader may spot a shift in playing style that the historical model misses. During an NBA replay, the trader can translate that observation into a temporary adjustment, rerun the forecast and compare the result with the unchanged baseline.
 
 **My role · Barry Niu, data engineering** — I built a PySpark pipeline on Amazon EMR that turned **12.47 million regular-season events into 4.82 million audited possessions** in an S3 Parquet warehouse. I also built the conditional simulation service and connected it to a React replay through a Python API.
 
@@ -52,9 +52,11 @@ The [full run](docs/handoffs/2026-11-29-full-regular-season-warehouse.md) audite
 
 Suppose a trader expects Dallas to favor three-point attempts. How much would that change the forecast probability of winning by seven or more?
 
-![Recorded Game Desk comparison for San Antonio at Dallas with baseline and scenario distributions for home margin and total points](docs/dashboard_previews/game-desk-replay.png)
+The original recording and screenshot use the earlier view names, Game Desk and Research & Review.
 
-At tipoff on April 9, 2023, Dallas has the ball against San Antonio. In **Game Desk**, select Dallas for **Rest of game**, set **3PT attempt tendency** to **1.25×**, leave the other controls at 1× and choose **Run comparison**.
+![Recorded Trader Console comparison for San Antonio at Dallas with baseline and scenario distributions for home margin and total points](docs/dashboard_previews/game-desk-replay.png)
+
+At tipoff on April 9, 2023, Dallas has the ball against San Antonio. In **Trader Console**, select Dallas for **Rest of game**, set **3PT attempt tendency** to **1.25×**, leave the other controls at 1× and choose **Run comparison**.
 
 The engine gives extra weight to historical possessions containing a three-point attempt, including misses. The trader can check what the adjustment actually produced. In this example, 36.0% of sampled Dallas possessions contained a three-point attempt.
 
@@ -68,7 +70,7 @@ As the replay advances, the system recomputes the baseline at each confirmed pos
 
 | Retrieval method | How it selects the next possession |
 | --- | --- |
-| [Conditional baseline](scripts/simulation/emr_simulation_engine.py#L79-L106) · Game Desk demo | Match offense, period, clock range, margin range and start type. Progressively relax the match when the weighted effective sample size falls below 30. |
+| [Conditional baseline](scripts/simulation/emr_simulation_engine.py#L79-L106) · Trader Console demo | Match offense, period, clock range, margin range and start type. Progressively relax the match when the weighted effective sample size falls below 30. |
 | [K-nearest neighbors](scripts/simulation/knn_state_model.py) · [Spark experiments](scripts/simulation/emr_trader_strength.py) | Find nearby historical state groups for the same offense and period. The standardized version scales clock and margin differences using pregame history and penalizes a different start type. Sample a group by similarity and historical weight, then draw an outcome from that group. |
 
 The [Python API](scripts/game_monitor/web_api.py#L100-L137) checks replies against the requested state so a late forecast cannot replace a newer one. The [React view](web/game-desk/src/App.jsx) shows both distributions and the achieved rates. The [EMR pilot](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) used 4,732,898 eligible pregame possessions. The [browser demonstration](docs/handoffs/2026-12-03-game-desk-react-ui.md) displayed 500 paths per side. Full-game latency at replay speed and probability calibration remain open.
@@ -76,5 +78,5 @@ The [Python API](scripts/game_monitor/web_api.py#L100-L137) checks replies again
 ## Explore further
 
 - **Run or review the demo** with the [setup guide](docs/game-desk-demo.md), [script map](scripts/README.md) and [team presentation](Game%20Outcome%20Simulation%20%26%20Spread%20Analysis%20Deck.pdf). Forecasts require private AWS resources. There is no public production endpoint or live game feed.
-- **Research & Review** uses [document retrieval](scripts/RAG/) to show evidence for a trader’s judgment. The [indexing record](docs/handoffs/2026-12-01-local-vector-index.md) covers 12,762 passages. A teammate contributed the [Trader Ops schema](scripts/create_trader_ops_core_tables.sql). Saving UI actions to it remains planned.
-- **Separate modeling experiment** — The [KNN study](docs/handoffs/2026-12-07-validation-run-ledger.md) selected a configuration on five games and evaluated it on one held-out game. Total-score MAE fell from 19.22 to 18.67 points while margin MAE rose from 10.96 to 10.97. The simulated trader used hindsight for direction. This study cannot establish real trader performance or validate the Game Desk baseline.
+- **Intelligence Hub** uses [document retrieval](scripts/RAG/) to show evidence for a trader’s judgment. The [indexing record](docs/handoffs/2026-12-01-local-vector-index.md) covers 12,762 passages. A teammate contributed the [Trader Ops schema](scripts/create_trader_ops_core_tables.sql). Saving UI actions to it remains planned.
+- **Separate modeling experiment** — The [KNN study](docs/handoffs/2026-12-07-validation-run-ledger.md) selected a configuration on five games and evaluated it on one held-out game. Total-score MAE fell from 19.22 to 18.67 points while margin MAE rose from 10.96 to 10.97. The simulated trader used hindsight for direction. This study cannot establish real trader performance or validate the Trader Console baseline.

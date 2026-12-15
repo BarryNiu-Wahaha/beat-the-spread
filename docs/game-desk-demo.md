@@ -1,4 +1,4 @@
-# Game Desk replay guide
+# Trader Console replay guide
 
 [Back to the walkthrough](../README.md) · [Recorded comparison](dashboard_previews/game-desk-replay.png) · [Prior browser run](handoffs/2026-12-03-game-desk-react-ui.md#verification-and-remaining-limits)
 
@@ -58,8 +58,8 @@ Use the same PowerShell session or set `$AwsProfile` again. Check for an old `GA
 python scripts/game_monitor/web_api.py --port 8600 --aws-profile $AwsProfile
 ```
 
-Open [Game Desk](http://127.0.0.1:8600). Loading the game can trigger a forecast. At possession 1, set Dallas to **1.25×** for three-point attempts and click **Run comparison**. Look for two distributions, achieved rates and both path counts. The [timing trial scenario](../scripts/game_monitor/demo_game_scenario.json) uses **1.2×** independently.
+Open [Trader Console](http://127.0.0.1:8600). Loading the game can trigger a forecast. At possession 1, set Dallas to **1.25×** for three-point attempts and click **Run comparison**. Look for two distributions, achieved rates and both path counts. The [timing trial scenario](../scripts/game_monitor/demo_game_scenario.json) uses **1.2×** independently.
 
 **EMR bridge set** means the API has an address. A completed response confirms a working forecast. Restart the API after changing sessions. Ctrl+C stops the local server only. The launcher neither creates nor terminates clusters, so coordinate shutdown separately with the owner.
 
-Research & Review has separate [corpus and vector index requirements](handoffs/2026-12-01-local-vector-index.md). Keyword search uses the local corpus, semantic search uses the Qdrant index, full documents require Atlas and generated answers require `OPENAI_API_KEY`. The Dallas replay does not require these services.
+Intelligence Hub has separate [corpus and vector index requirements](handoffs/2026-12-01-local-vector-index.md). Keyword search uses the local corpus, semantic search uses the Qdrant index, full documents require Atlas and generated answers require `OPENAI_API_KEY`. The Dallas replay does not require these services.

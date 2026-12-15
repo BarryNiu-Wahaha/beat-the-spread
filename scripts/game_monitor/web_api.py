@@ -1,4 +1,4 @@
-"""Local Python API and static server for the React Game Desk.
+"""Local Python API and static server for the React Trader Console.
 
 Build web/game-desk first, then run this script from the repository root. It
 binds to localhost so browser code never receives AWS or OpenAI credentials.
@@ -270,7 +270,7 @@ def main():
         app = GameDeskAPI(args.cache, bridge, os.environ.get("GAME_MONITOR_API_TOKEN", ""))
     try:
         with ThreadingHTTPServer((args.host, args.port), make_handler(app, dist)) as server:
-            print(f"Game Desk: http://{args.host}:{args.port} ({app.model_version})", flush=True)
+            print(f"Trader Console: http://{args.host}:{args.port} ({app.model_version})", flush=True)
             server.serve_forever()
     finally:
         if local:

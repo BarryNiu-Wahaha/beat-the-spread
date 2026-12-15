@@ -1,4 +1,4 @@
-"""Offline checks for the React Game Desk's local Python boundary."""
+"""Offline checks for the React Trader Console's local Python boundary."""
 
 import json
 from pathlib import Path

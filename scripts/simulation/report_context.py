@@ -15,11 +15,18 @@ NAMES = {"conditional": "Conditional", "standardized_knn_3": "Standardized KNN",
 COLORS = ["#5e7086", "#2861b5", "#087661"]
 
 
+def verify_lock_bytes(contents, recorded_hash):
+    """Allow Git's LF/CRLF conversion while preserving the original run's byte hash."""
+    lf = contents.replace(b"\r\n", b"\n")
+    if all(sha256(version).hexdigest() != recorded_hash
+           for version in (contents, lf, lf.replace(b"\n", b"\r\n"))):
+        raise ValueError("Evaluation lock does not match the recorded run")
+
+
 def verified_panel(directory):
     summary = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
     lock = json.loads(LOCK.read_text(encoding="utf-8"))
-    if sha256(LOCK.read_bytes()).hexdigest() != summary["lock_sha256"]:
-        raise ValueError("Evaluation lock does not match the recorded run")
+    verify_lock_bytes(LOCK.read_bytes(), summary["lock_sha256"])
     panel = pd.read_csv(directory / "forecasts.csv", dtype={"game_id": str})
     if (panel.game_id.nunique() != summary["holdout"]["games"]
             or len(panel) != summary["forecasts"]

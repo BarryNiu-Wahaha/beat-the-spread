@@ -24,7 +24,13 @@ See the [study report](../report/context-knn-v2/README.md) for the method, uncer
 - The first validation diagnostic kept just 25 games after event-number and naive replay-score checks. The audited warehouse orders by game clock and records technical points separately. The revised evaluator uses the technical ledger and prior completed periods at quarter starts, verifies the final score and period durations, and uses published start margins for one-step scoring. It retained all 191 accepted validation games with 154 technical points, including 188 rows whose end event ID precedes their start ID. Neither this diagnostic nor feature selection used March–April targets.
 - All 24 validation scores reproduced. Across 38,058 positive-clock validation starts, portable and source-model next-outcome probabilities agreed within absolute tolerance 1e-12. Profiles also use history in cells below the retrieval threshold. Of 614,168 training rows, 611,737 belong to 376 direct sampling groups meeting ESS ≥30.
 - The [local API](../../scripts/game_monitor/context_forecast.py) was checked in process using the recorded Dallas replay, 500 baseline and 500 scenario paths per state. At zero-based indices 0 (opening), 18 (after a made free throw) and 27 (after a turnover), Dallas 1.25× three-point weighting for the rest of the game changed the three-point possession shares from 34.82% to 39.73%, 33.94% to 39.31%, and 34.42% to 39.17%. The opening denominators were 48,832 and 48,550 sampled possessions. These are sensitivity checks, distinct from the original EMR screenshot.
-- The React build succeeded. The final offline suite reported 121 tests, OK with one local Spark fixture skipped for missing Java. The standalone naming worktree also passed 13 dashboard/API tests. No browser smoke, live bridge recheck or 178/222 replay timing trial was run. The optional engine is local only.
+- The React build succeeded. The initial offline suite reported 121 tests, OK with one local Spark fixture skipped for missing Java. The standalone naming worktree also passed 13 dashboard/API tests. No browser smoke, live bridge recheck or 178/222 replay timing trial was run. The optional engine is local only.
+
+## Late-game follow-up after commit `455c7cf`
+
+The [follow-up and references](../report/context-knn-v2/README.md#follow-up-on-free-throws-in-close-games) connect endgame tactics research to one observable feature. The original margin bucket combined small leads, ties and deficits. The [research sampler](../../scripts/simulation/endgame_context.py) estimates a signed-margin adjustment for offensive free throws from 2,370 training starts. In the final minute of Q4 or overtime with an absolute margin of at most two, the adjustment brought the predicted FT rate for a leading offense from 35.4% to 50.0% against 36/68 observed. On 140 qualifying validation starts across 43 games, equal-game joint Brier went from 0.8461 to 0.8188. The validation slice informed the idea. It remains exploratory, outside the deployed code path and the 148-game test. A new evaluation needs untouched games. The next candidate for transition opportunities is a recorded steal at the previous boundary, subject to a source-event audit.
+
+The report verifier now accepts either CRLF or LF for the lock, with a regression check rejecting changed values. Both the Git blob and the working copy passed against the recorded hash. Recomputed panel aggregates matched the report. The subsequent offline suite reported 126 tests, OK with the same Spark class skipped because Java was unavailable.
 
 ## Reproduction
 
@@ -40,6 +46,7 @@ python -m scripts.simulation.context_artifact --warehouse $Warehouse --output .l
 python -m scripts.simulation.context_diagnostics --warehouse $Warehouse --model .local/reproduction/model --output .local/reproduction/validation
 python -m scripts.simulation.evaluate_context --warehouse $Warehouse --lock $Lock --output .local/reproduction/test
 python -m scripts.simulation.report_context --run .local/reproduction/test --output .local/reproduction/figures
+python -m scripts.simulation.endgame_context --warehouse $Warehouse --output .local/reproduction/validation/endgame-validation.json
 python -m unittest discover -s tests -v
 npm --prefix web/game-desk run build
 ```
@@ -50,9 +57,9 @@ For interactive use, follow the [local Trader Console guide](../game-desk-demo.m
 | --- | --- |
 | `context-v2-model/` | `pool.parquet` (1,211,055 bytes, SHA-256 `f4e0e87d2753bc4f41a788e25f65cfd872f20b92cfc299c1362d217b0cf94621`) and `manifest.json` (43,181 bytes, SHA-256 `1d1a94f6968f239e5424f965c30903559ebe335a06322f19884e96eecd1132dc`). Retain both files together. |
 | `context-replay/`, `context-replay-check.json`, `context-rerun-check.json` | Rebuilt snapshot, three API summaries and their repeat with start-type explanations. Forecast metrics were identical. |
-| `context-diagnostics/` | Validation profile contrasts and start-type coverage. |
+| `context-diagnostics/` | Validation profile contrasts, start-type coverage and the separate `endgame-validation.json` diagnostic. |
 | `context-knn-holdout/` | Per-checkpoint forecast and score panel in `forecasts.csv`, with aggregate `summary.json`. |
-| `context-offline-suite-final.log` | Offline test record. |
+| `context-offline-suite-final.log`, `context-suite-endgame.log` | Initial and follow-up offline test records. |
 
 The optional local panel identifies the current start type and neighbor count. Hover text shows raw history support before weighting. For the three Dallas checks, all seven neighbors matched the start type, drawing on 10,392, 14,182 and 22,426 rows respectively. These counts apply only to the first lookup. The achieved-rate denominator counts simulated team possessions across paths. Commit `af99084` records the exporter and report tools. After adding the explanation in `d56f09d`, another 15 context/API tests and the Vite build passed.
 

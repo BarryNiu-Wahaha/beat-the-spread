@@ -1,6 +1,6 @@
 # Context KNN for NBA possession retrieval
 
-[Engine](../../../scripts/simulation/context_knn.py) · [Selection lock](../../../data/metadata/context_knn_v2_lock.json) · [Reproduction and run history](../../handoffs/2026-12-15-context-knn-study.md)
+[Engine](../../../scripts/simulation/context_knn.py) · [Selection lock](../../../data/metadata/context_knn_v2_lock.json) · [Reproduction and run history](../../handoffs/2026-12-15-context-knn-study.md) · [Late-game follow-up](#follow-up-on-free-throws-in-close-games)
 
 ## Should the new engine replace the baseline?
 
@@ -71,3 +71,25 @@ The first confirmed start of each regulation quarter supplied the score, offense
 Each engine produced 500 paths per start with a common seed by game and period. The samplers can consume different numbers of draws. The primary metric averages marginal continuous ranked probability scores (CRPS) for final margin and total. It scores both distributions in points and does not measure their dependence. Next-possession Brier has a different outcome space from home-win Brier. All forecasts used automatic settings without hindsight-assisted trader calls.
 
 The [summary](summary.json) reports context minus reference with 5,000 paired game bootstrap draws. Negative differences favor context on error metrics. Games can share teams. Intervals omit model-selection and season-shift uncertainty and do not separately quantify Monte Carlo noise. This test covers one late-season window and excludes partial target games. Whether a human trader improves decisions remains open.
+
+## Follow-up on free throws in close games
+
+**Exploratory validation only.** After the holdout, I looked at one limitation of the frozen KNN. It assigns the same margin band to an offense leading by two, tied or trailing by two. If a trader expects a late foul, how much of that possibility should already be in the baseline?
+
+[McFarlane’s endgame study](https://journals.sagepub.com/doi/10.3233/JSA-180231) examines time, score differential and the decision to foul. Our warehouse identifies possessions with offensive free throws. It cannot establish intent from that count. The [experimental sampler](../../../scripts/simulation/endgame_context.py) uses the sign of the offensive margin with 1–60 seconds left in Q4 or overtime and a gap of at most two points.
+
+| Offense at start | Observed possessions with free throws | Frozen KNN | With margin sign |
+| --- | ---: | ---: | ---: |
+| Trailing by 1–2 | 5/44 (11.4%) | 28.7% | 18.0% |
+| Tied | 2/28 (7.1%) | 34.4% | 20.5% |
+| Leading by 1–2 | 36/68 (52.9%) | 35.4% | 50.0% |
+
+The sampler learned from 2,370 training starts. It shrinks the recency-weighted free-throw rate for each group toward the pooled rate using 100 weighted starts as a prior. It divides the group odds by the pooled odds, then applies that ratio to historical rows containing an offensive free throw. Only the current simulated clock and score activate this rule. The trader's optional multiplier applies on top. A sampled row running past the buzzer contributes no free-throw event.
+
+Across **140 validation starts in 43 games**, equal-game free-throw Brier fell from 0.2135 to 0.1601. The Brier score for the 25 points-and-time outcomes fell from 0.8461 to 0.8188. The tied group still substantially overpredicts free throws. Rates in the table average starts, while the scores give each game equal weight.
+
+The same validation data suggested the feature and measured it. The [aggregate diagnostics](endgame-validation.json) include descriptive paired game intervals. The rule has no fresh holdout, full-game comparison or support for forecasts during a free-throw trip. It is separate from the model in Trader Console and all results in the chart above.
+
+### Why a fast break remains an open question
+
+[Cervone and colleagues](https://arxiv.org/abs/1408.0777) estimate within-possession value from optical tracking. [Sandholtz and Bornn](https://www.lukebornn.com/papers/sandholtz_aoas_2020.pdf) model transitions using shot clock and spatial state. The possession warehouse supplies period clock and previous event, with no comparable location or shot-clock series. A useful next step is to distinguish a recorded steal from a dead-ball turnover at the boundary, audit event coverage, then test whether the distinction improves forecasts on new games. The model should never learn a fast-break flag from the future duration of the very possession it is predicting.

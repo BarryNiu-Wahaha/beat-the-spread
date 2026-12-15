@@ -1,6 +1,7 @@
 import json
 import random
 import tempfile
+from hashlib import sha256
 from pathlib import Path
 import unittest
 from types import SimpleNamespace
@@ -14,7 +15,9 @@ from scripts.simulation.context_data import split_games, complete_replays, state
 from scripts.simulation.context_knn import ContextModel, ContextIndex, cell_key
 from scripts.simulation.context_references import references, analytic_scorer
 from scripts.simulation.emr_simulation_engine import run_paths
+from scripts.simulation.endgame_context import EndgameModel, estimate_factors, is_close
 from scripts.simulation.evaluate_context import crps, forecast_metrics, summarize
+from scripts.simulation.report_context import verify_lock_bytes
 
 
 def fixture():
@@ -32,6 +35,59 @@ def fixture():
                                  fg2_attempts=1-shot, fg3_attempts=shot, turnovers=0,
                                  offensive_ft_attempts=0))
     return pd.DataFrame(rows)
+
+
+class ReportTests(unittest.TestCase):
+    def test_only_line_endings_can_change_in_frozen_lock(self):
+        lf = b'{"k": 7}\n'
+        crlf = lf.replace(b"\n", b"\r\n")
+        verify_lock_bytes(lf, sha256(crlf).hexdigest())
+        verify_lock_bytes(crlf, sha256(lf).hexdigest())
+        with self.assertRaises(ValueError):
+            verify_lock_bytes(lf.replace(b"7", b"3"), sha256(crlf).hexdigest())
+
+
+class EndgameTests(unittest.TestCase):
+    def setUp(self):
+        self.data = fixture()
+        self.data["offensive_ft_attempts"] = self.data.fg3_attempts * 2
+        self.index = ContextIndex(self.data)
+        self.model = EndgameModel(self.index, 1, 2, (), 1, {-1: .5, 0: 1., 1: 2.})
+
+    def test_state_gate_uses_the_current_offensive_margin(self):
+        self.assertTrue(is_close(4, 60, -2))
+        self.assertTrue(is_close(5, 1, 2))
+        for state in [(3, 10, 1), (4, 61, 1), (4, 0, 0), (4, 30, -3), (4, 30, 3)]:
+            self.assertFalse(is_close(*state))
+
+    def test_signed_odds_shrink_and_leave_unseen_group_neutral(self):
+        self.data["start_margin_offense"] = np.where(self.data.offensive_ft_attempts > 0, 1, -1)
+        factors = estimate_factors(self.data)
+        self.assertAlmostEqual(factors[1], (160 + 50) / 50)
+        self.assertAlmostEqual(factors[-1], 1 / factors[1])
+        self.assertAlmostEqual(factors[0], 1)
+        self.data["period_no"] = 3
+        with self.assertRaises(ValueError):
+            estimate_factors(self.data)
+
+    def test_signed_probability_and_clock_censoring(self):
+        for clock, margin, expected in [(50, 1, 2/3), (50, -2, 1/3), (61, 1, .5), (8, 1, 0)]:
+            key, pool = self.model.candidates(1, 4, clock, margin, "turnover")
+            p, ft = self.model.predict(key, pool, clock, adjusted=True)
+            self.assertAlmostEqual(p.sum(), 1.)
+            self.assertAlmostEqual(ft, expected)
+            self.assertAlmostEqual(p[15:].sum(), expected)
+            if clock == 8:
+                self.assertAlmostEqual(p[1], 2/3)
+
+    def test_trader_weight_combines_with_context_without_changing_input(self):
+        baseline = ContextModel(self.index, 1, 2, (), 1)
+        args = (1, 4, 50, 1, "turnover")
+        weights = {"ft": .5}
+        expected = baseline.draw(random.Random(7), *baseline.candidates(*args), {})
+        result = self.model.draw(random.Random(7), *self.model.candidates(*args), weights)
+        self.assertEqual(result, expected)
+        self.assertEqual(weights, {"ft": .5})
 
 
 class ContextTests(unittest.TestCase):

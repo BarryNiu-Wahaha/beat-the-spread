@@ -1,0 +1,59 @@
+{
+  "split": "validation",
+  "games": 43,
+  "starts": 140,
+  "by_offense_margin": [
+    {
+      "margin_sign": -1,
+      "odds_multiplier": 0.5182070406782355,
+      "starts": 44,
+      "games": 23,
+      "observed_ft_starts": 5,
+      "observed": 0.11363636363636363,
+      "frozen": 0.28666803343911434,
+      "signed": 0.1804186685839311
+    },
+    {
+      "margin_sign": 0,
+      "odds_multiplier": 0.4555788065166307,
+      "starts": 28,
+      "games": 16,
+      "observed_ft_starts": 2,
+      "observed": 0.07142857142857142,
+      "frozen": 0.3435287067902625,
+      "signed": 0.20512873996702594
+    },
+    {
+      "margin_sign": 1,
+      "odds_multiplier": 2.0556021451034794,
+      "starts": 68,
+      "games": 38,
+      "observed_ft_starts": 36,
+      "observed": 0.5294117647058824,
+      "frozen": 0.35426491003275445,
+      "signed": 0.4995942287361129
+    }
+  ],
+  "equal_game_metrics": {
+    "ft_brier": {
+      "frozen": 0.21345651927299156,
+      "signed": 0.16010305066934133,
+      "change": -0.05335346860365015,
+      "descriptive_95pct": [
+        -0.0783172017803751,
+        -0.026487200691951623
+      ]
+    },
+    "joint_brier": {
+      "frozen": 0.8460555115256843,
+      "signed": 0.8187836884685542,
+      "change": -0.027271823057130114,
+      "descriptive_95pct": [
+        -0.040191216106738065,
+        -0.014597915060201437
+      ]
+    }
+  },
+  "training_starts": 2370,
+  "training_sha256": "442acb214b632fd477440024675ee20516f1afa45bc7373340ac1a3b37807485"
+}

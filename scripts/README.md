@@ -27,6 +27,7 @@ The [warehouse guide](warehouse/README.md) traces a Dallas possession through th
 - `run_emr_regular_season_warehouse.py`: build and verify the full regular-season warehouse on EMR.
 - `run_emr_pilot_warehouse.py`: build and verify the single-game EMR pilot.
 - `pilot_possession_query.sql`: Spark SQL used by the single-game pilot.
+- [run_possession_features.py](warehouse/run_possession_features.py) prepares the team totals and a finite [Spark step](warehouse/emr_possession_features.py). [possession_features.py](warehouse/possession_features.py) reconstructs pregame and possession-start features. [verify_possession_features.py](warehouse/verify_possession_features.py) checks the S3 readback against the local source.
 
 ## `simulation/`
 
@@ -39,6 +40,8 @@ Model preparation and complete-game path simulation using the existing S3 posses
 - [context_data.py](simulation/context_data.py) and [context_knn.py](simulation/context_knn.py) build the offline training snapshot and context-aware sampler. [select_context.py](simulation/select_context.py) locks the selection before [evaluate_context.py](simulation/evaluate_context.py) compares it with both references. See [results](../docs/report/context-knn-v2/README.md) and [local serving instructions](../docs/game-desk-demo.md#local-context-knn).
 - [endgame_context.py](simulation/endgame_context.py) studies how leading, trailing or tying in the final minute changes free-throw frequency. The [follow-up](../docs/report/context-knn-v2/README.md#follow-up-on-free-throws-in-close-games) uses training and validation games only. The replay and frozen holdout model are unchanged.
 - [turnover_context.py](simulation/turnover_context.py) joins possession boundaries to source events, checks team and clock agreement, and compares the [steal feature and combined sampler](../docs/report/context-knn-v2/README.md#follow-up-on-turnovers-and-transition-opportunities) on the same validation games.
+- [feature_history.py](simulation/feature_history.py), [select_features.py](simulation/select_features.py) and [evaluate_features.py](simulation/evaluate_features.py) join the verified inputs, compare 33 candidates over two seasons and score the locked choice on a third. The [v3 report](../docs/report/possession-features-v3/README.md) explains the result.
+- [feature_model.py](simulation/feature_model.py) simulates the selected research model. [feature_artifact.py](simulation/feature_artifact.py) exports its replay pool and [audit_feature_history.py](simulation/audit_feature_history.py) measures historical weights and changes in who took shots. The v3 files are separate from the v2 launcher.
 
 ## `game_monitor/`
 

@@ -19,13 +19,13 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def export(index, lock, destination):
+def export(index, lock, destination, *, extra_fields=()):
     destination.mkdir(parents=True, exist_ok=False)
     ids = np.concatenate(list(index.cells.values()))
     cell_ids = np.repeat(np.arange(len(index.cells), dtype=np.int32),
                          [len(group) for group in index.cells.values()])
     table = pa.table({"cell": cell_ids, "mass": index.mass[ids],
-                      **{col: [index.outcomes[i][col] for i in ids] for col in OUTCOMES}})
+                      **{col: [index.outcomes[i][col] for i in ids] for col in [*OUTCOMES, *extra_fields]}})
     pool = destination / "pool.parquet"
     pq.write_table(table, pool, compression="zstd")
     metadata = {
@@ -39,7 +39,7 @@ def export(index, lock, destination):
     return metadata
 
 
-def load_index(directory, lock):
+def load_index(directory, lock, *, extra_fields=()):
     metadata = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     pool = directory / "pool.parquet"
     if (any(metadata[key] != lock[key] for key in ("version", "training_sha256", "selected"))
@@ -55,7 +55,13 @@ def load_index(directory, lock):
     if not profiles or any(values.shape != (BINS,) or not np.all(np.isfinite(values) & (values > 0))
                            for values in profiles.values()):
         raise ValueError("Invalid context profiles")
-    return ContextIndex(table, saved=(cells, profiles))
+    index = ContextIndex(table, saved=(cells, profiles))
+    for name in extra_fields:
+        if name not in table or not table[name].isin([0, 1]).all():
+            raise ValueError(f"Missing or invalid binary outcome: {name}")
+        for outcome, flag in zip(index.outcomes, table[name], strict=True):
+            outcome[name] = int(flag)
+    return index
 
 
 def main():

@@ -1,6 +1,59 @@
 # Context KNN and Trader Console · December 14–15, 2026 (New York)
 
-## Decision after the holdout
+## EMR possession feature ETL and selection
+
+**December 15 update on `feature/possession-feature-selection`.** Keep the new sampler experimental. The strongest individual signal we found was whether the preceding turnover credited a steal. Of **33 new candidates across 12 families**, only **`after_timeout`** passed both season checks. It slightly improved the next-possession distribution. We could not establish a gain for final margin and total. The [full selection table and history audit](../report/possession-features-v3/README.md) distinguish the features we kept from the ones we tested.
+
+### What the model uses
+
+| Role | Inputs | Evidence and decision |
+| --- | --- | --- |
+| Find comparable situations | Game phase, period clock, offensive margin and possession start type | [Context KNN](../../scripts/simulation/context_knn.py) retrieves seven **groups** of league possessions. These four inputs were fixed in this round. |
+| Adjust for the matchup | Offense, opponent defense and home/away profiles, with more weight on recent observations | The [earlier comparison](../report/context-knn-v2/features.csv) favored offense and defense. The separate contribution of venue was uncertain. A team ID cannot identify tonight's lineup. |
+| Identify a transition opportunity | Split turnover starts by recorded steal credit | In [5,093 validation starts](../report/context-knn-v2/combined-validation.json), the median duration was 7 seconds with a credit and 15 without. Brier fell from 0.889740 to 0.853703. A credited steal does not guarantee a fast break. |
+| Model late fouling | Leading, tied or trailing on offense in the last 60 seconds of Q4 or overtime, within two points | [Exploratory evidence](../report/context-knn-v2/endgame-validation.json) covers only 140 starts in 43 games. We kept this rule together with the steal split as the reference for selection. |
+| Newly selected | The preceding completed possession interval in this period contained a qualifying timeout event | [The sampler](../../scripts/simulation/feature_model.py) carries the flag forward from each simulated draw and clears it between periods. The event alone cannot identify a play drawn up by the coach. |
+
+The five trader controls remain scenario assumptions. No test below measured a trader's ability to anticipate a change or the causal effect of an override.
+
+### How much of the historical team still applies?
+
+The Dallas model freezes its team profiles on January 1, 2023, **98 days before the replay**. It cannot see a subsequent trade, injury or rotation change. [The exported pool](../report/possession-features-v3/history.json) gives each row a weight of 1, 0.5, 0.25 or 0.02 as its age passes one, two and three years. Rows at least two years old contribute **7.76%** of the initial weight across 390,548 eligible rows. The mix depends on the game situation after retrieval. These weights also cannot distinguish two teams with very different roster continuity.
+
+The [same-team shooting audit](../report/possession-features-v3/README.md#how-much-did-the-shooters-change) found that **23.8%, 46.6% and 62.3%** of 86,682 field-goal attempts in 2022–23 through December came from shooters without a recorded attempt for that team one, two and three seasons earlier, respectively. Compared with 2019–20, the shares were **47.4% for Dallas** and **75.5% for San Antonio**. These percentages measure shot volume and cannot establish how many players left. This pre-cutoff audit never enters training or selection.
+
+For the next experiment, keep league history for rare situations, refit the team adjustment before each game and compare shorter windows by roster continuity. Only use player availability known at the forecast boundary. Check substitutions before building on-court lineups. The 5-, 10-, 20-game and season-to-date team rates tested here failed to add consistent value **on top of** the frozen profiles. Replacing stale profiles with refreshed ones is a different experiment. Reserve a new evaluation window for it.
+
+### Selection and historical test
+
+We [registered the protocol](../../data/metadata/possession_features_v3_protocol.json) in `ce63de3`. Each validation season used the preceding three seasons for fitting. In 2016–17 and 2017–18 we scored 176,762 positive-clock starts in 907 games. We first ranked [all variants](../report/possession-features-v3/single.csv), then [tested one per family](../report/possession-features-v3/forward.csv) on top of what had already passed. Each addition had to improve both seasons and have a paired 95% bootstrap interval entirely below zero. The selection intervals are descriptive after searching multiple candidates.
+
+Commit `dd5d39c` [locked the choice](../../data/metadata/possession_features_v3_lock.json) before scoring 2018–19. This is a separate historical test. Earlier Context KNN research had already seen later calendar years. Keep this season closed to further tuning.
+
+| Frozen comparison | Next-possession Brier, 683 games | Mean final margin and total CRPS, 80 games |
+| --- | ---: | ---: |
+| Context KNN | 0.881416 | 8.17349 |
+| Add steal credit and late-game free-throw weighting | 0.877408 | 8.13264 |
+| Also add the previous timeout flag | 0.877236 | 8.15879 |
+
+Lower is better. The [test summary](../report/possession-features-v3/summary.json) covers 137,651 starts. The timeout flag lowered Brier by **0.000172** (about **0.020%** relative, paired 95% interval −0.000205 to −0.000138). The corresponding final-score CRPS change was **+0.026** points (−0.026 to +0.080). The point estimate worsened and the interval spans zero. The 80-game sample used four quarter starts, three engines and 250 paths per forecast, for 960 forecasts and 240,000 paths. Games are the unit of comparison.
+
+### Cloud run and local handoff
+
+This update supersedes the earlier inventory and read-only AWS status below. Only the feature ETL ran on EMR. Selection, evaluation and model export ran locally.
+
+- The user supplied AWS@Emory cluster `j-02339781TP5WZLAFPPJ5` in `us-east-1`. All 11 cloned legacy steps were cancelled. The only new [Spark job](../../scripts/warehouse/emr_possession_features.py), `s-05958392HHA1KOC11NB9`, completed on December 15 from 16:55:04 to 16:57:20 UTC. This 136-second interval excludes provisioning, verification and modeling.
+- The private prefix `s3://draftkings-datalake/nba-sim/warehouse/possession-features/features-20261215-a/` contains `inputs/`, `team_form/`, `possession_context/` and `verified/`. The [readback](../report/possession-features-v3/readback.json) covers 23,360 team-game rows from 11,680 box scores and 947,534 possession starts across 4,811 games. The Dallas replay is included for start-time inputs only. The [verifier](../../scripts/warehouse/verify_possession_features.py) compared the output with a local reconstruction.
+- After verification and an idle check, the cluster reached `TERMINATED` at 17:01:06 UTC by user request. The S3 marker remained readable. No new inbound rules were added. The school guide required a separate sign-in. No cost was measured. The user allowed spending above $15 without setting a new ceiling.
+- [Reproduction and artifact details](../report/possession-features-v3/README.md#reproduce-from-private-inputs) cover the locked evaluation and local Dallas sampler. The replay model uses **2019–20 through December 2022**. The 2018–19 season belongs to the historical test. The v3 artifact has **no Trader Console entry point**. The optional local interface still uses v2 and the recorded EMR demo uses the conditional baseline.
+
+### Checks and remaining work
+
+The earlier feature build passed the six [possession feature checks](../../tests/test_possession_features.py) covering date boundaries, foul counts, same-second timeouts, missing inputs, clock censoring and profile adjustment. The later documentation review compared saved summaries, selection rows and file hashes. It did not rerun the holdout or the demo.
+
+Before considering a UI change, check timeout resets across periods and paths, missing or corrected steal credits and parity between an exported model and its in-memory sampler at fixed seeds. Score a prespecified set of in-quarter starts immediately after observed timeouts on new games. The 80-game final-score panel started at quarter boundaries with the timeout flag cleared. It cannot answer that narrower question. Keep the existing replay engine available as a comparison.
+
+## Earlier v2 decision after the holdout
 
 Keep Context KNN optional on `feature/context-knn-study`. The [results and chart](../report/context-knn-v2/README.md) cover 148 accepted games from March 1 to April 9, 2023. Three engines each ran 500 paths at four regulation starts, for 1,776 forecasts and 888,000 paths. The original run finished after the host reconnected. The report generator checked the saved panel against the summary. SHA-256 of the local `forecasts.csv` is `18e45c37980f564ac6efe3c85e75654e25f53ff79ba7f849f7827103a6c6b058`.
 
@@ -73,6 +126,8 @@ The optional local panel identifies the current start type and neighbor count. H
 
 ## Feature inventory and next candidates
 
+This inventory predates the [completed v3 study](#emr-possession-feature-etl-and-selection). It documents what was available before the team and in-game features were built.
+
 The [local K=7 engine](../../scripts/simulation/context_knn.py) ranks historical groups by game phase, period clock, offensive margin and possession start type. It then reweights the points-and-duration distribution using home/away, offense and opposing defense profiles. Age weights favor recent history relative to the training cutoff. The five trader controls adjust scenario draws. The [older K=3 study](../../scripts/simulation/knn_state_model.py) restricts neighbors by offense and period. The default EMR replay still runs the conditional baseline. Neither the steal split nor the signed late-game adjustment is enabled in the local replay.
 
 On December 15 a read-only join checked distinct `dim_game.game_id` values against the original SQLite database. Counts below cover all warehouse game IDs in each window, including games outside the modeling sample. A match indicates at least one source row for the game. No model was refit or scored in this inventory.
@@ -84,9 +139,11 @@ On December 15 a read-only join checked distinct `dim_game.game_id` values again
 | `inactive_players` | 3,555 | 343 | Possible availability signal after checking announcement times. Missing rows leave status unknown. |
 | `officials` | 3,555 | 343 | Possible prior crew foul tendencies after confirming assignments were available at prediction time. |
 
-Start with rolling team and opponent profiles over prior completed games, rest and back-to-backs. Compare each addition separately. For live state, reconstruct bonus and foul counts from events and compare recent pace and shot mix against pregame rates. Update those variables inside each simulated path from its own draws. Player minutes and lineups require substitution reconciliation. Current-game final box scores, upcoming shots and future substitutions are unavailable at the forecast boundary. These are candidates only. The March–April test window remains closed to tuning.
+The v3 study subsequently compared rolling team and opponent profiles, rest, back-to-backs, bonus, foul counts, recent pace and timeouts. Live shot mix, player minutes and lineups remain open. Current-game final box scores, upcoming shots and future substitutions are unavailable at the forecast boundary. The March–April test window remains closed to tuning.
 
 ## AWS@Emory
+
+The following notes cover the earlier inventory only. See the [completed run](#cloud-run-and-local-handoff) for the later S3 write, readback and shutdown.
 
 The CLI host restarted while the local evaluation ran. The original Python process and CSV were still present after reconnection, with 127 complete games at the first check. No second model selection or test run was started. A subsequent Git remote check reconfirmed GitHub `main` at `3f82a62`. The Emory GitHub request timed out on the later network.
 

@@ -1,0 +1,110 @@
+{
+  "cutoff_exclusive": "2023-01-01",
+  "pool": [
+    {
+      "weight": 1.0,
+      "rows": 117619,
+      "share": 0.5529696750300006
+    },
+    {
+      "weight": 0.5,
+      "rows": 157161,
+      "share": 0.369435495529591
+    },
+    {
+      "weight": 0.25,
+      "rows": 61693,
+      "share": 0.07251030480114995
+    },
+    {
+      "weight": 0.02,
+      "rows": 54075,
+      "share": 0.005084524639258501
+    }
+  ],
+  "schedule": [
+    {
+      "season": 22019,
+      "scheduled": 1059,
+      "excluded": 96
+    },
+    {
+      "season": 22020,
+      "scheduled": 1080,
+      "excluded": 92
+    },
+    {
+      "season": 22021,
+      "scheduled": 1230,
+      "excluded": 117
+    },
+    {
+      "season": 22022,
+      "scheduled": 546,
+      "excluded": 54
+    }
+  ],
+  "current_season": 22022,
+  "comparisons": {
+    "22019": {
+      "league": {
+        "attempts": 86682,
+        "without_prior_attempt": 53970,
+        "share": 0.6226206132761127,
+        "relaxed_prior_share": 0.6226206132761127
+      },
+      "Dallas": {
+        "attempts": 2666,
+        "without_prior_attempt": 1265,
+        "share": 0.47449362340585144,
+        "relaxed_prior_share": 0.47449362340585144
+      },
+      "San Antonio": {
+        "attempts": 3052,
+        "without_prior_attempt": 2303,
+        "share": 0.7545871559633027,
+        "relaxed_prior_share": 0.7545871559633027
+      }
+    },
+    "22020": {
+      "league": {
+        "attempts": 86682,
+        "without_prior_attempt": 40374,
+        "share": 0.46577144043746105,
+        "relaxed_prior_share": 0.46577144043746105
+      },
+      "Dallas": {
+        "attempts": 2666,
+        "without_prior_attempt": 1168,
+        "share": 0.43810952738184544,
+        "relaxed_prior_share": 0.43810952738184544
+      },
+      "San Antonio": {
+        "attempts": 3052,
+        "without_prior_attempt": 1320,
+        "share": 0.4325032765399738,
+        "relaxed_prior_share": 0.4325032765399738
+      }
+    },
+    "22021": {
+      "league": {
+        "attempts": 86682,
+        "without_prior_attempt": 20634,
+        "share": 0.23804250017304632,
+        "relaxed_prior_share": 0.23804250017304632
+      },
+      "Dallas": {
+        "attempts": 2666,
+        "without_prior_attempt": 505,
+        "share": 0.18942235558889722,
+        "relaxed_prior_share": 0.18942235558889722
+      },
+      "San Antonio": {
+        "attempts": 3052,
+        "without_prior_attempt": 618,
+        "share": 0.20249017038007863,
+        "relaxed_prior_share": 0.20249017038007863
+      }
+    }
+  }
+}

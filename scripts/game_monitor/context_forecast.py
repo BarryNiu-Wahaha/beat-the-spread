@@ -1,15 +1,13 @@
 """Use the frozen study model for a local replay without sending bridge requests."""
 from datetime import date
 import json
-from pathlib import Path
 
 from scripts.game_monitor.emr_monitor_service import MonitorCoordinator
 from scripts.simulation.context_data import read_split
+from scripts.simulation.context_artifact import LOCK, load_index
 from scripts.simulation.context_knn import ContextIndex, ContextModel
 from scripts.simulation.emr_simulation_engine import run_paths, summarize
 from scripts.simulation.evaluate_context import validate_lock
-
-LOCK = Path(__file__).resolve().parents[2] / "data/metadata/context_knn_v2_lock.json"
 
 
 class LocalContextService:
@@ -24,6 +22,11 @@ class LocalContextService:
         self.spec = lock["selected"]
         self.paths = lock["evaluation"]["paths"]
         self.coordinator = MonitorCoordinator(self.run)
+
+    @classmethod
+    def from_artifact(cls, game, directory):
+        lock = json.loads(LOCK.read_text(encoding="utf-8"))
+        return cls(game, load_index(directory, lock), lock)
 
     @classmethod
     def from_warehouse(cls, game, warehouse):

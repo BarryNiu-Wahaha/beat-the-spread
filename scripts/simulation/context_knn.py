@@ -1,7 +1,7 @@
-"""Match possession starts, then tilt joint outcomes using pre-cutoff team profiles.
+"""Match possession starts, then weight joint outcomes using pre-cutoff profiles.
 
 Implements candidates/draw for the existing Monte Carlo run_paths loop. Bind a
-separate ContextModel per matchup. The immutable training index can be shared.
+separate ContextModel per matchup. The shared index caches neighbor lookups.
 """
 from bisect import bisect_right
 from itertools import combinations
@@ -42,7 +42,7 @@ def profiles(data, codes, mass):
 
 
 class ContextIndex:
-    def __init__(self, training):
+    def __init__(self, training, *, saved=None):
         from scripts.simulation.context_data import OUTCOMES
 
         self.mass = training.mass.to_numpy(dtype=float)
@@ -50,11 +50,15 @@ class ContextIndex:
             raise ValueError("Training mass must be positive")
         self.duration = training.duration_seconds.to_numpy()
         self.codes = outcome_codes(training.offense_points.to_numpy(), self.duration)
-        self.profiles = profiles(training, self.codes, self.mass)
         self.outcomes = training[OUTCOMES].to_dict("records")
         self.tags = {name: training[col].to_numpy() > 0 for name, col in FEATURES.items()}
-        keys = [cell_key(*args) for args in zip(training.period_no, training.start_seconds_remaining,
-                                              training.start_margin_offense, training.start_type)]
+        if saved is None:
+            self.profiles = profiles(training, self.codes, self.mass)
+            keys = (cell_key(*args) for args in zip(training.period_no, training.start_seconds_remaining,
+                                                   training.start_margin_offense, training.start_type))
+        else:
+            labels, self.profiles = saved
+            keys = (labels[i] for i in training.cell)
         cells = {}
         for i, key in enumerate(keys):
             cells.setdefault(key, []).append(i)

@@ -1,5 +1,7 @@
 import json
 import random
+import tempfile
+from pathlib import Path
 import unittest
 from types import SimpleNamespace
 
@@ -7,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from scripts.game_monitor.context_forecast import LocalContextService
+from scripts.simulation.context_artifact import export, load_index
 from scripts.simulation.context_data import split_games, complete_replays, state_from_row
 from scripts.simulation.context_knn import ContextModel, ContextIndex, cell_key
 from scripts.simulation.context_references import references, analytic_scorer
@@ -79,6 +82,55 @@ class ContextTests(unittest.TestCase):
     def test_matchup_neutral_for_unknown_team(self):
         ratio = self.index.ratios(("defense", "offense"), 11, 22, True)
         np.testing.assert_allclose(ratio, 1)
+
+    def test_clock_and_start_features_remain_distinct_in_late_game(self):
+        late = cell_key(4, 4, 1, "turnover")
+        self.assertNotEqual(late, cell_key(4, 24, 1, "turnover"))
+        self.assertNotEqual(late, cell_key(4, 4, 1, "made_free_throw"))
+        self.assertNotEqual(late, cell_key(5, 4, 1, "turnover"))
+        self.assertEqual(late, cell_key(4, 4, 2, "turnover"))
+
+    def test_asymmetric_profiles_affect_draws_and_analytic_probabilities_equally(self):
+        data = self.data.copy()
+        data.loc[data.offense_team_id.eq(2) & data.offense_points.eq(3), "mass"] = .1
+        index = ContextIndex(data)
+        features = ("venue", "offense", "defense")
+        model = ContextModel(index, 1, 2, features, 2)
+        key, cells = model.candidates(1, 4, 50, 1, "turnover")
+        ratio = index.ratios(features, 1, 2, True)
+        self.assertGreater(ratio[17], ratio[0])
+        expected = index.probabilities(key[2], 50, 2, ratio)
+        self.assertAlmostEqual(expected.sum(), 1.)
+        rng = random.Random(81)
+        hits = sum(model.draw(rng, key, cells, {})[0]["offense_points"] == 3
+                   for _ in range(20000))
+        self.assertAlmostEqual(hits / 20000, expected[17], delta=.015)
+
+    def test_zero_mass_neighbor_is_skipped_if_other_cells_support_adjustment(self):
+        data = self.data.copy()
+        data.loc[data.start_type.eq("turnover"), "fg3_attempts"] = 1
+        model = ContextModel(ContextIndex(data), 1, 2, (), k=2)
+        key, cells = model.candidates(1, 4, 50, 1, "turnover")
+        row, support = model.draw(random.Random(9), key, cells, {"3pt": 0.})
+        self.assertEqual(row["fg3_attempts"], 0)
+        self.assertAlmostEqual(support, 80)
+
+    def test_artifact_round_trip_and_checksum(self):
+        lock = dict(version="context_knn_v2", selected=dict(k=1, features=["offense"]),
+                    training_sha256="fixture", eligible_cells=len(self.index.cells))
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder) / "model"
+            export(self.index, lock, directory)
+            model = ContextModel(load_index(directory, lock), 1, 2, ("venue", "offense", "defense"), 1)
+            def draws(engine):
+                rng = random.Random(231)
+                key, pool = engine.candidates(1, 4, 20, 0, "made_free_throw")
+                return [engine.draw(rng, key, pool, {"3pt": 1.5}) for _ in range(50)]
+            self.assertEqual(draws(model), draws(self.model))
+            with (directory / "pool.parquet").open("ab") as out:
+                out.write(b"corrupt")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                load_index(directory, lock)
 
     def test_reproducibility_and_unchanged_baseline(self):
         state = dict(home_team_id=1, away_team_id=2, home_score=75, away_score=70,

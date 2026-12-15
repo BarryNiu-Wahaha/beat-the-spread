@@ -247,6 +247,8 @@ def main():
     engine.add_argument("--bridge")
     engine.add_argument("--context-warehouse", type=Path,
                         help="Opt in to local context KNN from a frozen Parquet warehouse")
+    engine.add_argument("--context-model", type=Path,
+                        help="Use a local context KNN model directory instead of the EMR bridge")
     parser.add_argument("--aws-profile")
     args = parser.parse_args()
     if args.host not in ("127.0.0.1", "localhost", "::1"):
@@ -257,10 +259,13 @@ def main():
     if not (dist / "index.html").is_file():
         raise FileNotFoundError("Build the React app first: npm --prefix web/game-desk run build")
     local = None
-    if args.context_warehouse:
+    if args.context_warehouse or args.context_model:
         from scripts.game_monitor.context_forecast import LocalContextService
         game, _ = load_replay_snapshot(args.cache)
-        local = LocalContextService.from_warehouse(game, args.context_warehouse)
+        if args.context_model:
+            local = LocalContextService.from_artifact(game, args.context_model)
+        else:
+            local = LocalContextService.from_warehouse(game, args.context_warehouse)
         app = GameDeskAPI(args.cache, "local-context", send=local.send, receive=local.receive,
                           model_version=local.version, paths_per_side=local.paths)
     else:

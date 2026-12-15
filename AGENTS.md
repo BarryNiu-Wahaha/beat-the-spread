@@ -1,15 +1,16 @@
 # Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-07（五场调参、第六场测试及扩展验证归档）**；最近决定与交接更新：**2026-12-14（作品集整理与演示交接）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对及交接更新：**2026-12-15（独立 Context KNN 实验、模型导出与本地预测）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
 每次读取本文件开始或恢复项目工作时，必须检查 [docs/handoffs/](docs/handoffs/) 的文件清单，并阅读与当前任务相关的最新交接文档。不能只依赖之前会话的记忆或本文件中的摘要。
 
-当前交接入口（更新于 2026-12-14；路径相对于仓库根目录）：
+当前交接入口（更新于 2026-12-15；路径相对于仓库根目录）：
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
+| 当前预测实验 | [Context KNN、按日期验证与本地服务](docs/handoffs/2026-12-15-context-knn-study.md) | `feature/context-knn-study` 独立分支。191 场验证后冻结 K=7、主客场、进攻队与对手防守。[148 场留出结果](docs/report/context-knn-v2/README.md)共 888,000 路径，平均 CRPS 7.408，条件基准 7.583，标准化 KNN 7.412。不得用留出集二次调参。默认 EMR 服务未替换。 |
 | 作品集与演示入口 | [Portfolio closeout](docs/handoffs/2026-12-14-portfolio-closeout.md) | 已更新[系统架构](docs/architecture.md)、[仓库指南](scripts/warehouse/README.md)、视频时长与入口。两视图现称 Trader Console 和 Intelligence Hub，取代下文旧界面名称；旧截图、运行记录与脚本路径保留。新增模型实验独立分支。 |
 | 全部验证运行与最终结果 | [逐跑交接总账](docs/handoffs/2026-12-07-validation-run-ledger.md) | 12 次提交，10 次完成、2 次取消。标准化 K=3、1.2 倍在第六场总分 MAE 改善 0.550 分；后续 K=10 已完成，K=20 已取消。此前三份主题交接保留。 |
 | KNN 比赛状态检索与五场验证 | [KNN 分支与五项联合调整结果](docs/handoffs/2026-12-07-knn-state-validation.md) | 用户批准独立 KNN 验证分支。近期权重下五项联合 1.5× 的分差／总分 MAE 为 9.609／21.890。联合 2.0× 已取消，集群保留。 |
@@ -38,7 +39,9 @@
 - 开始报告进度或执行任务前，核对交接引用的实际代码、测试与日志；交接文档不是实施完成或云端验证的证明。
 - 后续新增、更新或重命名交接文档时，同步维护本表、日期和相关链接，并注明旧文档是否被替代。交接统一放在 `docs/handoffs/`，不重新建立 `documents/` 或另一个 `agent.md`。
 
-**当前 UI 决定（2026-12-03）：** 用户将旧三页 Streamlit 方案改为 React + Python API 的两个主视图：**Game Desk** 合并比赛监控与场景模拟，**Research & Review** 保留 RAG。旧三页表保留为功能设计历史，不再作为当前导航要求。布局采用 Apple 风格的克制视觉和 Bloomberg 风格的信息密度，常见笔记本视口不需页面上下滚动。新集群 `j-03172153MM2UXTDHI6J4` 的监控 Step `s-0246754GDM2ZY5VCVHT` 已通过 500+500 路径烟雾测试；React 页面实测显示 500 条 baseline + 500 条 Trader 路径和分布图，Research 关键词检索返回五条真实证据。服务仍在运行，见[当前 UI 交接](docs/handoffs/2026-12-03-game-desk-react-ui.md)。旧集群 ID、Step 与 Bridge 只用于历史记录。
+**当前 UI（2026-12-15）：** React + Python API 两视图已在 `main` 的 `3f82a62` 更名为 **Trader Console**（比赛监控与场景模拟）与 **Intelligence Hub**（证据检索与 RAG）。原录屏、截图、目录和旧交接保留历史名称。旧三页表仅作设计历史。默认条件模型和实验分支可选的本地 Context KNN 使用同一回合模拟循环；后者通过 [本地启动指南](docs/game-desk-demo.md#local-context-knn) 启用。旧 EMR 集群、Step、Bridge 和“仍在运行”均为历史记录，使用前须重新核对。
+
+**本次云端边界：** 用户确认 AWS@Emory、本次预算上限 $15。已只读核对身份、集群和 S3 标记。学校指南需独立登录；未新建集群、上传模型或更改安全组。后续先核实课程指南和网络要求，见[实验交接](docs/handoffs/2026-12-15-context-knn-study.md)。
 
 **当前阶段（2026-12-03 EMR 单场实测）：** Spark 已从 S3 既有回合仓库读取并准备 4,732,898 条合格赛前回合，不设 100,000 随机上限，且未预计算每回合预测。每侧 10,000 条完整剩余比赛路径从开场起点计算约 107 秒，不能满足比赛节奏；500/侧与 250/侧的热计算分别约 5.35 与 3.08 秒，但小样本抽样误差更大。已验证本地 S3 桥接双分布响应、本地 Streamlit 两页及真实 EMR 分布图。**用户要求暂停整场 1× 验收以亲自试页面；停于 52/59，178/222 门槛尚未验收。** 旧 EMR 集群现已终止，原 500/侧服务停止；S3 模型与脚本和本地 223 回合重建在终止后核验通过。见[12 月 3 日 EMR 实测交接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md)与[重启手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)。
 
@@ -70,14 +73,14 @@
 ### Sources of truth
 
 - [课程 requirements](docs/requirements/The%20project%20requirement.txt)：课程约束与最终交付物。
-- **用户最新决定与本文件当前目标**：应用范围、三个页面、五项调整与推进顺序。
+- **用户最新决定与本文件当前目标**：应用范围、两个主视图、五项调整与推进顺序。实验分支的模型评估与正式演示分开记录。
 - [当前 Word proposal，2026-11-21](docs/proposal/DraftKings%20Project%20Proposal.docx)：按课程两页要求重写，包含业务目标、数据来源、架构、三个页面、验证和团队分工。
 - [2026-11-20 项目计划](docs/planning/What_If_Simulator_Project_Plan_2026-11-20.html)、[2026-11-19 计划](docs/planning/Next_Steps_2026-11-19.html)：保留作参考；其中独立 Model Validation 主页面、单一零分概率控制、KNN 等旧范围，以本文件的新目标为准。
-- Similar Game Finder / KNN 不再属于第一版任务；不要沿用旧计划自动实施相似比赛检索或以扩充新闻为第一优先级。
+- KNN 用于逐回合的历史状态检索，已获准在独立分支研究。整场相似比赛搜索（Similar Game Finder）仍不属于当前任务。
 
-## 2. 三个主页面
+## 2. 历史三页方案（现为两个主视图）
 
-三个页面属于同一个 Streamlit 应用，切换时保留选中的比赛、回放时点和场景。
+下表是早期 Streamlit 设计。现行 React 应用将前两项合并为 Trader Console，第三项更名为 Intelligence Hub。保存、撤销与审查记录等规划功能仍需核对代码，不能视作已上线。
 
 | 页面 | 用户的问题 | 核心内容与操作 |
 | --- | --- | --- |

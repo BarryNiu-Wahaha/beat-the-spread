@@ -46,6 +46,12 @@ The warehouse contained [4,820,532 retained possessions](handoffs/2026-11-29-ful
 4. **Compare paths.** The [conditional Monte Carlo baseline](../scripts/simulation/emr_simulation_engine.py) broadens a historical match when baseline weighted effective sample size falls below 30. The scenario changes relative weights for three-point attempts, two-point attempts, turnovers, pace and free throws. Each draw advances the simulated score and clock. Spark partitions independent paths, then the engine summarizes margins, totals, wins and spread coverage.
 5. **Reject stale results.** The [API](../scripts/game_monitor/web_api.py#L125-L137) checks request ID, state index, game ID and model version. A mismatch stays pending. The UI stops polling an obsolete request when the state changes. The latest-object design favors the current view and can supersede earlier requests. Concurrent traders would need isolated sessions or a queue with per-request results.
 
+## Optional local context KNN
+
+On the experiment branch, the [local forecast service](../scripts/game_monitor/context_forecast.py) uses the existing API and request coordinator. An explicit local option bypasses the S3 bridge. The same path simulator accepts a matchup-specific [context model](../scripts/simulation/context_knn.py) with a shared historical index and per-request weight caches. The original EMR route remains the default. The [model comparison](report/context-knn-v2/README.md) is an offline evaluation.
+
+The [exporter](../scripts/simulation/context_artifact.py) verifies the training fingerprint and stores eligible sampling rows in Parquet, plus cell definitions, profile ratios, feature choice and a pool checksum in a JSON manifest. It leaves source event IDs, game IDs, dates and outcomes from the evaluation period out of the package. Use trusted copies of both files together. The checksum detects accidental pool changes, and does not authenticate the manifest.
+
 ## Research and operational records
 
 [Intelligence Hub](../scripts/RAG/) retrieves evidence from news and injury reports. The [indexing record](handoffs/2026-12-01-local-vector-index.md) covers 2,100 source versions and 12,762 passages. MongoDB Atlas stores documents, local Qdrant indexes BGE-M3 embeddings, and an optional OpenAI call generates cited answers. The trader decides which assumption to test. Research does not automatically set weights.

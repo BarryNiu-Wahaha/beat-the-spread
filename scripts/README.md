@@ -36,6 +36,7 @@ Model preparation and complete-game path simulation using the existing S3 posses
 - `build_emr_simulation_model.py`: Spark preparation into a versioned, weighted outcome pool; no 100,000-row reservoir or precomputed forecasts.
 - `emr_simulation_engine.py`: independent complete-game path simulation and Spark partition execution.
 - [knn_state_model.py](simulation/knn_state_model.py) and [knn_holdout.py](simulation/knn_holdout.py) support the separate [validation study](../docs/handoffs/2026-12-07-validation-run-ledger.md). Trader Console serves the conditional baseline.
+- [context_data.py](simulation/context_data.py) and [context_knn.py](simulation/context_knn.py) build the offline training snapshot and context-aware sampler. [select_context.py](simulation/select_context.py) locks the selection before [evaluate_context.py](simulation/evaluate_context.py) compares it with both references. See [results](../docs/report/context-knn-v2/README.md) and [local serving instructions](../docs/game-desk-demo.md#local-context-knn).
 
 ## `game_monitor/`
 

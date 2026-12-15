@@ -62,21 +62,24 @@ The engine gives extra weight to historical possessions containing a three-point
 
 **In this replay, the estimated chance of winning by seven or more rose from 35.6% to 40.8%**, a change of 5.2 percentage points. That is the chance of covering a hypothetical −6.5 spread. The chance of winning by any margin was higher at 59.6% in the scenario. These estimates come from 500 paths per side and include sampling noise. The comparison measures sensitivity to an assumption and cannot establish a causal advantage.
 
-### Two ways to retrieve historical possessions
+### How the engine retrieves historical possessions
 
 As the replay advances, the system recomputes the baseline at each confirmed possession start and reapplies the trader’s active weights to the new state. The trader can revise the assumption or limit it to the next five or ten team possessions. Each simulation still runs to the end of the game.
 
-[Model preparation](scripts/simulation/build_emr_simulation_model.py) restricts history to dates before the replay game. Both methods retrieve historical possession outcomes at each step of a Monte Carlo path. Each draw keeps points and elapsed time together and advances the simulated game.
+[Model preparation](scripts/simulation/build_emr_simulation_model.py) restricts history to dates before the replay game. Each method retrieves historical outcomes at every step of a Monte Carlo path. Each draw keeps points and elapsed time together and advances the simulated game.
 
 | Retrieval method | How it selects the next possession |
 | --- | --- |
 | [Conditional baseline](scripts/simulation/emr_simulation_engine.py#L79-L106) · Trader Console demo | Match offense, period, clock range, margin range and start type. Progressively relax the match when the weighted effective sample size falls below 30. |
 | [K-nearest neighbors](scripts/simulation/knn_state_model.py) · [Spark experiments](scripts/simulation/emr_trader_strength.py) | Find nearby historical state groups for the same offense and period. The standardized version scales clock and margin differences using pregame history and penalizes a different start type. Sample a group by similarity and historical weight, then draw an outcome from that group. |
+| [Context KNN](scripts/simulation/context_knn.py) · [Optional local engine](docs/game-desk-demo.md#local-context-knn) | Retrieve similar league situations using finer late-clock bands and the previous event. Adjust the joint distribution of points and elapsed time using historical offense, opponent defense and home/away profiles. |
+
+The [context KNN study](docs/report/context-knn-v2/README.md) selected one of 24 configurations on 191 validation games. On 148 later games, mean distribution error for margin and total fell 2.3% versus the conditional baseline and was nearly tied with standardized KNN. The new engine is optional. The recording shows the original conditional baseline.
 
 The [Python API](scripts/game_monitor/web_api.py#L100-L137) checks replies against the requested state so a late forecast cannot replace a newer one. The [React view](web/game-desk/src/App.jsx) shows both distributions and the achieved rates. The [EMR pilot](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) used 4,732,898 eligible pregame possessions. The [browser demonstration](docs/handoffs/2026-12-03-game-desk-react-ui.md) displayed 500 paths per side. Full-game latency at replay speed and probability calibration remain open.
 
 ## Explore further
 
-- **Run or review the demo** with the [setup guide](docs/game-desk-demo.md), [script map](scripts/README.md) and [team presentation](Game%20Outcome%20Simulation%20%26%20Spread%20Analysis%20Deck.pdf). Forecasts require private AWS resources. There is no public production endpoint or live game feed.
+- **Run or review the demo** with the [setup guide](docs/game-desk-demo.md), [script map](scripts/README.md) and [team presentation](Game%20Outcome%20Simulation%20%26%20Spread%20Analysis%20Deck.pdf). The EMR demo requires private AWS resources. The [local option](docs/game-desk-demo.md#local-context-knn) uses a private replay cache and model. There is no public production endpoint or live game feed.
 - **Intelligence Hub** uses [document retrieval](scripts/RAG/) to show evidence for a trader’s judgment. The [indexing record](docs/handoffs/2026-12-01-local-vector-index.md) covers 12,762 passages. A teammate contributed the [Trader Ops schema](scripts/create_trader_ops_core_tables.sql). Saving UI actions to it remains planned.
 - **Separate modeling experiment** — The [KNN study](docs/handoffs/2026-12-07-validation-run-ledger.md) selected a configuration on five games and evaluated it on one held-out game. Total-score MAE fell from 19.22 to 18.67 points while margin MAE rose from 10.96 to 10.97. The simulated trader used hindsight for direction. This study cannot establish real trader performance or validate the Trader Console baseline.

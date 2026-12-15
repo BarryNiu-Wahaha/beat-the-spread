@@ -1,6 +1,6 @@
 # Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对及交接更新：**2026-12-15（独立 Context KNN 实验、模型导出与本地预测）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对及交接更新：**2026-12-15（Context KNN 特征清单、数据覆盖与预算更新）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
@@ -41,7 +41,7 @@
 
 **当前 UI（2026-12-15）：** React + Python API 两视图已在 `main` 的 `3f82a62` 更名为 **Trader Console**（比赛监控与场景模拟）与 **Intelligence Hub**（证据检索与 RAG）。原录屏、截图、目录和旧交接保留历史名称。旧三页表仅作设计历史。默认条件模型和实验分支可选的本地 Context KNN 使用同一回合模拟循环；后者通过 [本地启动指南](docs/game-desk-demo.md#local-context-knn) 启用。旧 EMR 集群、Step、Bridge 和“仍在运行”均为历史记录，使用前须重新核对。
 
-**本次云端边界：** 用户确认 AWS@Emory、本次预算上限 $15。已只读核对身份、集群和 S3 标记。学校指南需独立登录；未新建集群、上传模型或更改安全组。后续先核实课程指南和网络要求，见[实验交接](docs/handoffs/2026-12-15-context-knn-study.md)。
+**特征与云端预算（2026-12-15）：** 用户确认 AWS@Emory，预算可超过原先的 $15，未指定新上限。本轮仅整理[特征清单与数据覆盖](docs/handoffs/2026-12-15-context-knn-study.md#feature-inventory-and-next-candidates)，未启动集群。此前只读核对过身份、集群和 S3 标记。学校指南需独立登录，付费运行前先核实课程指南、网络要求和预估成本，见[实验交接](docs/handoffs/2026-12-15-context-knn-study.md#awsemory)。
 
 **当前阶段（2026-12-03 EMR 单场实测）：** Spark 已从 S3 既有回合仓库读取并准备 4,732,898 条合格赛前回合，不设 100,000 随机上限，且未预计算每回合预测。每侧 10,000 条完整剩余比赛路径从开场起点计算约 107 秒，不能满足比赛节奏；500/侧与 250/侧的热计算分别约 5.35 与 3.08 秒，但小样本抽样误差更大。已验证本地 S3 桥接双分布响应、本地 Streamlit 两页及真实 EMR 分布图。**用户要求暂停整场 1× 验收以亲自试页面；停于 52/59，178/222 门槛尚未验收。** 旧 EMR 集群现已终止，原 500/侧服务停止；S3 模型与脚本和本地 223 回合重建在终止后核验通过。见[12 月 3 日 EMR 实测交接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md)与[重启手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)。
 

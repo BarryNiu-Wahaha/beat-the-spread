@@ -71,11 +71,28 @@ For interactive use, follow the [local Trader Console guide](../game-desk-demo.m
 
 The optional local panel identifies the current start type and neighbor count. Hover text shows raw history support before weighting. For the three Dallas checks, all seven neighbors matched the start type, drawing on 10,392, 14,182 and 22,426 rows respectively. These counts apply only to the first lookup. The achieved-rate denominator counts simulated team possessions across paths. Commit `af99084` records the exporter and report tools. After adding the explanation in `d56f09d`, another 15 context/API tests and the Vite build passed.
 
+## Feature inventory and next candidates
+
+The [local K=7 engine](../../scripts/simulation/context_knn.py) ranks historical groups by game phase, period clock, offensive margin and possession start type. It then reweights the points-and-duration distribution using home/away, offense and opposing defense profiles. Age weights favor recent history relative to the training cutoff. The five trader controls adjust scenario draws. The [older K=3 study](../../scripts/simulation/knn_state_model.py) restricts neighbors by offense and period. The default EMR replay still runs the conditional baseline. Neither the steal split nor the signed late-game adjustment is enabled in the local replay.
+
+On December 15 a read-only join checked distinct `dim_game.game_id` values against the original SQLite database. Counts below cover all warehouse game IDs in each window, including games outside the modeling sample. A match indicates at least one source row for the game. No model was refit or scored in this inventory.
+
+| SQLite source | Oct 2019–Dec 2022, 3,915 games | Jan–Feb 2023, 385 games | Candidate inputs |
+| --- | ---: | ---: | --- |
+| `game` | 3,915 | 385 | Prior team and opponent three-point attempt share, free throws per field goal attempt, offensive rebound share and turnovers. Derive rest days from the schedule. |
+| `other_stats` | 3,331 | 322 | Prior fast-break, second-chance, paint and points-off-turnovers averages. These are game totals. A possession still needs an event-level signal. |
+| `inactive_players` | 3,555 | 343 | Possible availability signal after checking announcement times. Missing rows leave status unknown. |
+| `officials` | 3,555 | 343 | Possible prior crew foul tendencies after confirming assignments were available at prediction time. |
+
+Start with rolling team and opponent profiles over prior completed games, rest and back-to-backs. Compare each addition separately. For live state, reconstruct bonus and foul counts from events and compare recent pace and shot mix against pregame rates. Update those variables inside each simulated path from its own draws. Player minutes and lineups require substitution reconciliation. Current-game final box scores, upcoming shots and future substitutions are unavailable at the forecast boundary. These are candidates only. The March–April test window remains closed to tuning.
+
 ## AWS@Emory
 
 The CLI host restarted while the local evaluation ran. The original Python process and CSV were still present after reconnection, with 127 complete games at the first check. No second model selection or test run was started. A subsequent Git remote check reconfirmed GitHub `main` at `3f82a62`. The Emory GitHub request timed out on the later network.
 
-The user authorized a $15 maximum for temporary AWS work and suggested reusing a previous cluster configuration with only necessary applications. The student AWS profile authenticated. A read-only check found the previous pilot terminated, and the private S3 warehouse verification marker was accessible. No AWS compute, paid capacity, S3 writes or security-group changes were made. No new AWS resource charge is claimed or measured.
+On December 15 the user clarified that spending may exceed the original $15 limit. No replacement ceiling was specified. The immediate request was a feature inventory. No new cloud operation was performed for that review. For a future paid run, scope the workload and cost first. The user suggested reusing a previous cluster configuration with only necessary applications.
+
+Earlier, the student AWS profile authenticated. A read-only check found the previous pilot terminated, and the private S3 warehouse verification marker was accessible. No AWS compute, paid capacity, S3 writes or security-group changes were made. No new AWS resource charge is claimed or measured.
 
 The [course repository](https://github.service.emory.edu/GBS/student-technology-tools) and [AWS@Emory EMR instructions](https://github.service.emory.edu/GBS/student-technology-tools/blob/main/docs/aws/EMR/emrAWSEmory.md) redirected to enterprise sign-in. The API returned 401, Git HTTPS lacked an authenticated session, and SSH host trust was unavailable. The local course links and separate PySpark lab PDF do not establish those requirements. Obtain authorized access or a local copy before provisioning. AWS credentials do not supply Emory GitHub authentication.
 

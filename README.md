@@ -76,6 +76,8 @@ As the replay advances, the system recomputes the baseline at each confirmed pos
 
 The [context KNN study](docs/report/context-knn-v2/README.md) selected one of 24 configurations on 191 validation games. On 148 later games, mean distribution error for margin and total fell 2.3% versus the conditional baseline and was nearly tied with standardized KNN. The new engine is optional. The recording shows the original conditional baseline.
 
+A [follow-up on turnovers](docs/report/context-knn-v2/README.md#follow-up-on-turnovers-and-transition-opportunities) traces a feature from the event feed to the forecast. After a credited steal, the median possession lasted 7 seconds, compared with 15 after other turnovers. Matching on that distinction reduced prediction error for points and duration across 5,093 validation starts. This follow-up still needs a fresh holdout.
+
 The [Python API](scripts/game_monitor/web_api.py#L100-L137) checks replies against the requested state so a late forecast cannot replace a newer one. The [React view](web/game-desk/src/App.jsx) shows both distributions and the achieved rates. The [EMR pilot](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) used 4,732,898 eligible pregame possessions. The [browser demonstration](docs/handoffs/2026-12-03-game-desk-react-ui.md) displayed 500 paths per side. Full-game latency at replay speed and probability calibration remain open.
 
 ## Explore further

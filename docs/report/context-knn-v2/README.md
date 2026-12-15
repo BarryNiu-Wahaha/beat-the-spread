@@ -1,6 +1,6 @@
 # Context KNN for NBA possession retrieval
 
-[Engine](../../../scripts/simulation/context_knn.py) · [Selection lock](../../../data/metadata/context_knn_v2_lock.json) · [Reproduction and run history](../../handoffs/2026-12-15-context-knn-study.md) · [Late-game follow-up](#follow-up-on-free-throws-in-close-games)
+[Engine](../../../scripts/simulation/context_knn.py) · [Selection lock](../../../data/metadata/context_knn_v2_lock.json) · [Reproduction and run history](../../handoffs/2026-12-15-context-knn-study.md) · [Free throws](#follow-up-on-free-throws-in-close-games) · [Turnovers](#follow-up-on-turnovers-and-transition-opportunities)
 
 ## Should the new engine replace the baseline?
 
@@ -90,6 +90,23 @@ Across **140 validation starts in 43 games**, equal-game free-throw Brier fell f
 
 The same validation data suggested the feature and measured it. The [aggregate diagnostics](endgame-validation.json) include descriptive paired game intervals. The rule has no fresh holdout, full-game comparison or support for forecasts during a free-throw trip. It is separate from the model in Trader Console and all results in the chart above.
 
-### Why a fast break remains an open question
+## Follow-up on turnovers and transition opportunities
 
-[Cervone and colleagues](https://arxiv.org/abs/1408.0777) estimate within-possession value from optical tracking. [Sandholtz and Bornn](https://www.lukebornn.com/papers/sandholtz_aoas_2020.pdf) model transitions using shot clock and spatial state. The possession warehouse supplies period clock and previous event, with no comparable location or shot-clock series. A useful next step is to distinguish a recorded steal from a dead-ball turnover at the boundary, audit event coverage, then test whether the distinction improves forecasts on new games. The model should never learn a fast-break flag from the future duration of the very possession it is predicting.
+[Cervone and colleagues](https://arxiv.org/abs/1408.0777) estimate within-possession value from optical tracking. [Sandholtz and Bornn](https://www.lukebornn.com/papers/sandholtz_aoas_2020.pdf) model transitions using shot clock and spatial state. The warehouse has period clock and previous event, with no comparable location or shot-clock series. A **steal credited on the turnover event** is observable when possession changes. It can signal an opportunity to run. The next possession's duration would leak the answer.
+
+The [event join](../../../scripts/simulation/turnover_context.py) matched the game, period and event number against the original RDS extract. The code removed 21 identical copies from 89,219 training turnover events. It rejects conflicting duplicates, missing keys, clock mismatches and inconsistent team attribution. It recovered the team from a single-sided description on 3,303 training starts with no team ID. This preserved exactly one row for each of the 84,592 training starts after turnovers.
+
+| Validation start | Count | Median seconds | Mean points | Frozen Brier | Split by steal credit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Steal credited | 2,718 | 7 | 1.33 | 0.8746 | 0.8429 |
+| No steal credited | 2,375 | 15 | 1.07 | 0.9061 | 0.8652 |
+| All turnovers | 5,093 | 10 | 1.21 | 0.8897 | 0.8537 |
+| Other starts | 32,965 | 15 | 1.14 | 0.8830 | 0.8830 |
+
+The join matched all 5,098 validation starts after turnovers. Five had zero clock remaining and were excluded from scoring. The table shows start-level summaries and equal-game scores. A missing steal credit does not guarantee a dead-ball turnover. The sampler keeps the two groups separate where history supports them, using the same K=7 and matchup profiles.
+
+**Combining both features.** In the [simulation test](../../../tests/test_turnover_context.py), a sampled turnover passes its steal label to the next simulated offense. The score flips from trailing by one to leading by one from the new offense’s perspective. The endgame sampler recomputes its free-throw adjustment from that state. It never requests a later observed event.
+
+Over all 38,058 positive-clock validation starts, the joint Brier score was 0.88392 for the frozen model, 0.87910 with the turnover split, and 0.87901 with both changes. Most of the improvement came from the turnover feature. On the 140 close-game starts the combined score was 0.8121. The [recorded results](combined-validation.json) include coverage and paired game intervals.
+
+These follow-ups reuse validation games. A new holdout should evaluate the combined engine over entire games and check feed availability at forecast time before enabling it in the replay. The frozen 148-game comparison above contains neither change.

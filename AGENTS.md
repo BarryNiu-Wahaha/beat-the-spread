@@ -10,7 +10,7 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
-| 当前预测实验 | [Context KNN、按日期验证与本地服务](docs/handoffs/2026-12-15-context-knn-study.md) | `feature/context-knn-study` 独立分支。191 场验证后冻结 K=7、主客场、进攻队与对手防守。[148 场留出结果](docs/report/context-knn-v2/README.md)共 888,000 路径，平均 CRPS 7.408，条件基准 7.583，标准化 KNN 7.412。不得用留出集二次调参。后续[末分钟罚球实验](docs/report/context-knn-v2/README.md#follow-up-on-free-throws-in-close-games)仅检验 43 场验证集中的 140 个起点，未接入页面或 EMR。 |
+| 当前预测实验 | [Context KNN、按日期验证与本地服务](docs/handoffs/2026-12-15-context-knn-study.md) | `feature/context-knn-study` 独立分支。191 场验证后冻结 K=7、主客场、进攻队与对手防守。[148 场留出结果](docs/report/context-knn-v2/README.md)共 888,000 路径，平均 CRPS 7.408，条件基准 7.583，标准化 KNN 7.412。不得用留出集二次调参。[末分钟罚球与抢断标记](docs/report/context-knn-v2/README.md#follow-up-on-turnovers-and-transition-opportunities)仅在验证集比较，未接入页面或 EMR。 |
 | 作品集与演示入口 | [Portfolio closeout](docs/handoffs/2026-12-14-portfolio-closeout.md) | 已更新[系统架构](docs/architecture.md)、[仓库指南](scripts/warehouse/README.md)、视频时长与入口。两视图现称 Trader Console 和 Intelligence Hub，取代下文旧界面名称；旧截图、运行记录与脚本路径保留。新增模型实验独立分支。 |
 | 全部验证运行与最终结果 | [逐跑交接总账](docs/handoffs/2026-12-07-validation-run-ledger.md) | 12 次提交，10 次完成、2 次取消。标准化 K=3、1.2 倍在第六场总分 MAE 改善 0.550 分；后续 K=10 已完成，K=20 已取消。此前三份主题交接保留。 |
 | KNN 比赛状态检索与五场验证 | [KNN 分支与五项联合调整结果](docs/handoffs/2026-12-07-knn-state-validation.md) | 用户批准独立 KNN 验证分支。近期权重下五项联合 1.5× 的分差／总分 MAE 为 9.609／21.890。联合 2.0× 已取消，集群保留。 |

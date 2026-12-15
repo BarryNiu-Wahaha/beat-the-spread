@@ -32,6 +32,12 @@ The [follow-up and references](../report/context-knn-v2/README.md#follow-up-on-f
 
 The report verifier now accepts either CRLF or LF for the lock, with a regression check rejecting changed values. Both the Git blob and the working copy passed against the recorded hash. Recomputed panel aggregates matched the report. The subsequent offline suite reported 126 tests, OK with the same Spark class skipped because Java was unavailable.
 
+## Turnover follow-up after commit `42ffde0`
+
+The [turnover study](../report/context-knn-v2/README.md#follow-up-on-turnovers-and-transition-opportunities) completed the source audit proposed above. For an interview, follow the [reconstruction boundary](../../scripts/warehouse/possession_reconstruction.py#L195-L216) into the [event join](../../scripts/simulation/turnover_context.py) and [two-possession regression test](../../tests/test_turnover_context.py). Removing 21 identical copies before matching avoided a duplicate-key join. All 84,592 training starts, 87,887 training ends and 5,098 validation starts after turnovers matched. An explicit steal on the receiving team's side distinguishes a potential transition opportunity. A missing credit leaves the play type unconfirmed.
+
+Among 5,093 positive-clock validation starts after turnovers, points-and-duration Brier fell from 0.88974 to 0.85370 with the split. Across all 38,058 validation starts it went from 0.88392 to 0.87910, and to 0.87901 when combined with the late-game feature. Neither addition touched the March–April holdout, production launcher or local Trader Console model. Before integration, verify when steal credits become available in the feed, handle delayed corrections, preserve the original turnover fallback on missing data and compare on new games. The offline suite reported 130 tests, OK with the Java-dependent class skipped.
+
 ## Reproduction
 
 From the repository root in PowerShell, use the existing `msba` environment. This run used Python 3.12.13, NumPy 2.5.1, pandas 3.0.3, PyArrow 25.0.1 and Matplotlib 3.11.2 for plotting. The study uses pandas explicitly. The default EMR monitor does not import the optional analysis modules. The private source is a local copy of the [November 29 warehouse](2026-11-29-full-regular-season-warehouse.md). The application and model inputs are excluded from Git.
@@ -40,6 +46,7 @@ The following commands use new output directories so they cannot overwrite the r
 
 ```powershell
 $Warehouse = '.local/s3-backup/nba-sim/warehouse/regular-season/regular-20261129-mx2nzjyg'
+$Events = '.local/s3-backup/nba-sim/input/regular-20261129-mx2nzjyg/events.parquet'
 $Lock = 'data/metadata/context_knn_v2_lock.json'
 python -m scripts.simulation.select_context --warehouse $Warehouse --output .local/reproduction/selection.json
 python -m scripts.simulation.context_artifact --warehouse $Warehouse --output .local/reproduction/model
@@ -47,6 +54,7 @@ python -m scripts.simulation.context_diagnostics --warehouse $Warehouse --model 
 python -m scripts.simulation.evaluate_context --warehouse $Warehouse --lock $Lock --output .local/reproduction/test
 python -m scripts.simulation.report_context --run .local/reproduction/test --output .local/reproduction/figures
 python -m scripts.simulation.endgame_context --warehouse $Warehouse --output .local/reproduction/validation/endgame-validation.json
+python -m scripts.simulation.turnover_context --warehouse $Warehouse --events $Events --output .local/reproduction/validation/combined-validation.json
 python -m unittest discover -s tests -v
 npm --prefix web/game-desk run build
 ```
@@ -57,9 +65,9 @@ For interactive use, follow the [local Trader Console guide](../game-desk-demo.m
 | --- | --- |
 | `context-v2-model/` | `pool.parquet` (1,211,055 bytes, SHA-256 `f4e0e87d2753bc4f41a788e25f65cfd872f20b92cfc299c1362d217b0cf94621`) and `manifest.json` (43,181 bytes, SHA-256 `1d1a94f6968f239e5424f965c30903559ebe335a06322f19884e96eecd1132dc`). Retain both files together. |
 | `context-replay/`, `context-replay-check.json`, `context-rerun-check.json` | Rebuilt snapshot, three API summaries and their repeat with start-type explanations. Forecast metrics were identical. |
-| `context-diagnostics/` | Validation profile contrasts, start-type coverage and the separate `endgame-validation.json` diagnostic. |
+| `context-diagnostics/` | Validation profile contrasts, start-type coverage, `endgame-validation.json` and `combined-validation.json`. The earlier turnover-only export is superseded by the combined file, which includes both comparisons. |
 | `context-knn-holdout/` | Per-checkpoint forecast and score panel in `forecasts.csv`, with aggregate `summary.json`. |
-| `context-offline-suite-final.log`, `context-suite-endgame.log` | Initial and follow-up offline test records. |
+| `context-offline-suite-final.log`, `context-suite-endgame.log`, `context-suite-combined.log` | Initial and follow-up offline test records. |
 
 The optional local panel identifies the current start type and neighbor count. Hover text shows raw history support before weighting. For the three Dallas checks, all seven neighbors matched the start type, drawing on 10,392, 14,182 and 22,426 rows respectively. These counts apply only to the first lookup. The achieved-rate denominator counts simulated team possessions across paths. Commit `af99084` records the exporter and report tools. After adding the explanation in `d56f09d`, another 15 context/API tests and the Vite build passed.
 

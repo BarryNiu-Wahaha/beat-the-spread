@@ -80,7 +80,7 @@ def score_validation(index, validation, spec, factors):
             key, pool = model.candidates(row.offense_team_id, row.period_no, clock, margin, row.start_type)
             actual_ft = int(row.offensive_ft_attempts > 0)
             target = outcome_codes(row.offense_points, row.duration_seconds)
-            record = dict(game=game_id, sign=int(np.sign(margin)), ft=actual_ft)
+            record = dict(row_id=row.Index, game=game_id, sign=int(np.sign(margin)), ft=actual_ft)
             for name in ("frozen", "signed"):
                 p, ft = model.predict(key, pool, clock, adjusted=name == "signed")
                 if name == "frozen":
@@ -90,7 +90,10 @@ def score_validation(index, validation, spec, factors):
                 record[name + "_ft_brier"] = (ft - actual_ft) ** 2
                 record[name + "_joint_brier"] = 1 + p.dot(p) - 2 * p[target]
             records.append(record)
-    return pd.DataFrame(records)
+    result = pd.DataFrame(records).set_index("row_id")
+    if not result.index.is_unique:
+        raise ValueError("Final-minute validation starts need unique row IDs")
+    return result
 
 
 def report(scores, factors):

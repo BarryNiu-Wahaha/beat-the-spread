@@ -1,6 +1,6 @@
 # NBA Play-by-Play Data Pipeline & What-If Simulator
 
-**Game Desk brings human judgment into the prediction loop.** A sportsbook trader may spot a shift in playing style that the historical model misses. During an NBA replay, the trader can translate that observation into a temporary adjustment, rerun the forecast and compare the result with the unchanged baseline.
+**My team and I built Game Desk to bring human judgment into the prediction loop.** A sportsbook trader may spot a shift in playing style that the historical model misses. During an NBA replay, the trader can translate that observation into a temporary adjustment, rerun the forecast and compare the result with the unchanged baseline.
 
 [System architecture](docs/architecture.md) · [Spark job](scripts/warehouse/run_emr_regular_season_warehouse.py) · [Warehouse schema & quality checks](scripts/warehouse/README.md) · [See the replay](#what-if-dallas-takes-more-threes) · [2-minute overview](https://youtu.be/T-GDx4Bg4DA)
 
@@ -54,11 +54,16 @@ The engine gives extra weight to historical possessions containing a three-point
 
 **In this replay, the estimated chance of winning by seven or more rose from 35.6% to 40.8%**, a change of 5.2 percentage points. That is the chance of covering a hypothetical −6.5 spread. The chance of winning by any margin was higher at 59.6% in the scenario. These estimates come from 500 paths per side and include sampling noise. The comparison measures sensitivity to an assumption and cannot establish a causal advantage.
 
-### How the warehouse supports the forecast
+### Two ways to retrieve historical possessions
 
 As the replay advances, the system recomputes the baseline at each confirmed possession start and reapplies the trader’s active weights to the new state. The trader can revise the assumption or limit it to the next five or ten team possessions. Each simulation still runs to the end of the game.
 
-[Model preparation](scripts/simulation/build_emr_simulation_model.py) restricts history to dates before the replay game. The [conditional Monte Carlo baseline](scripts/simulation/emr_simulation_engine.py#L79-L106) looks for the same offense, period, clock range, margin range and start type. If the weighted effective sample size is below 30, it progressively broadens the match. Each draw keeps points and elapsed time together and advances the simulated game.
+[Model preparation](scripts/simulation/build_emr_simulation_model.py) restricts history to dates before the replay game. Both methods retrieve historical possession outcomes at each step of a Monte Carlo path. Each draw keeps points and elapsed time together and advances the simulated game.
+
+| Retrieval method | How it selects the next possession |
+| --- | --- |
+| [Conditional baseline](scripts/simulation/emr_simulation_engine.py#L79-L106) · Game Desk demo | Match offense, period, clock range, margin range and start type. Progressively relax the match when the weighted effective sample size falls below 30. |
+| [K-nearest neighbors](scripts/simulation/knn_state_model.py) · [Spark experiments](scripts/simulation/emr_trader_strength.py) | Find nearby historical state groups for the same offense and period. The standardized version scales clock and margin differences using pregame history and penalizes a different start type. Sample a group by similarity and historical weight, then draw an outcome from that group. |
 
 The [Python API](scripts/game_monitor/web_api.py#L100-L137) checks replies against the requested state so a late forecast cannot replace a newer one. The [React view](web/game-desk/src/App.jsx) shows both distributions and the achieved rates. The [EMR pilot](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) used 4,732,898 eligible pregame possessions. The [browser demonstration](docs/handoffs/2026-12-03-game-desk-react-ui.md) displayed 500 paths per side. Full-game latency at replay speed and probability calibration remain open.
 

@@ -35,11 +35,11 @@ Model preparation and complete-game path simulation using the existing S3 posses
 - `game_simulation.py`: SimPy mock feed and local conditional Monte Carlo remaining-game engine.
 - `build_emr_simulation_model.py`: Spark preparation into a versioned, weighted outcome pool; no 100,000-row reservoir or precomputed forecasts.
 - `emr_simulation_engine.py`: independent complete-game path simulation and Spark partition execution.
-- [knn_state_model.py](simulation/knn_state_model.py) and [knn_holdout.py](simulation/knn_holdout.py) support the separate [validation study](../docs/handoffs/2026-12-07-validation-run-ledger.md). Game Desk serves the conditional baseline.
+- [knn_state_model.py](simulation/knn_state_model.py) and [knn_holdout.py](simulation/knn_holdout.py) support the separate [validation study](../docs/handoffs/2026-12-07-validation-run-ledger.md). Trader Console serves the conditional baseline.
 
 ## `game_monitor/`
 
-Start with the [Game Desk setup guide](../docs/game-desk-demo.md) for the React build, private AWS prerequisites, monitor startup and API. The [December pilot](../docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) and [React run record](../docs/handoffs/2026-12-03-game-desk-react-ui.md) document prior sessions.
+Start with the [Trader Console setup guide](../docs/game-desk-demo.md) for the React build, private AWS prerequisites, monitor startup and API. The [December pilot](../docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) and [React run record](../docs/handoffs/2026-12-03-game-desk-react-ui.md) document prior sessions.
 
 - `prepare_game_monitor.py`: validate the single replay game. `--replay-only` saves only game/replay state for EMR mode; the legacy default also prepares local samples and cached baselines.
 - `emr_monitor_service.py` / `emr_monitor_client.py`: private, possession-triggered request service and dashboard client. Newer states supersede older results.
@@ -48,7 +48,7 @@ Start with the [Game Desk setup guide](../docs/game-desk-demo.md) for the React 
 - `demo_game_scenario.json`: example Trader scenario for the pace trial.
 - `run_emr_monitor.py`: on an existing EMR cluster, verify the saved model and auto-termination policy, upload this checkout's service and engine to an immutable source-hash S3 prefix, submit one service Step, and verify a real 500+500 forecast. It scans all active Step pages to avoid duplicates. `--check-existing` reuses the saved Step/Bridge without another submission; `--launch-dashboard` starts Streamlit after the smoke check.
 - `forecast_request.py`: shared request construction for the Streamlit and React frontends.
-- `web_api.py`: localhost API and static server for the React Game Desk and Research & Review views.
+- `web_api.py`: localhost API and static server for the React Trader Console and Intelligence Hub views.
 
 ### Earlier Streamlit interface
 
@@ -71,10 +71,10 @@ The report records each start's observed result, path counts and next-start dead
 
 ## `RAG/`
 
-Research corpus chunking, vector indexing, retrieval, and the Research & Review Streamlit page.
+Research corpus chunking, vector indexing, retrieval, and the Intelligence Hub Streamlit page.
 
 - `build_parent_child_chunks.py`: build child retrieval windows linked to parent passages.
 - `research_vector_index.py`: build and query the local Qdrant index.
-- `research_dashboard.py`: run the Research & Review interface with `python -m streamlit run scripts/RAG/research_dashboard.py`.
+- `research_dashboard.py`: run the Intelligence Hub interface with `python -m streamlit run scripts/RAG/research_dashboard.py`.
 
 Credentials must come from environment variables or hidden prompts. Do not place passwords, API keys, database URIs, or AWS credentials in these files.

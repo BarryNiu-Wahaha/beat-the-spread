@@ -1,8 +1,8 @@
-# Game Desk architecture
+# Trader Console architecture
 
 [Overview](../README.md) · [Warehouse schema](../scripts/warehouse/README.md) · [Replay setup](game-desk-demo.md) · [Recorded comparison](dashboard_previews/game-desk-replay.png)
 
-A trader expects Dallas to take more threes. To isolate the effect of that judgment, Game Desk holds the game state, historical model and simulation budget constant while changing how it samples Dallas possessions. As play advances, the trader can see whether the assumption still matters.
+A trader expects Dallas to take more threes. To isolate the effect of that judgment, Trader Console holds the game state, historical model and simulation budget constant while changing how it samples Dallas possessions. As play advances, the trader can see whether the assumption still matters.
 
 The pilot combines **batch processing on AWS** with a **local replay application**. Spark prepares historical outcomes ahead of time. Each forecast simulates the rest of the game on demand.
 
@@ -17,7 +17,7 @@ flowchart TB
     end
     subgraph Runtime["Single-game replay"]
         H["Local replay snapshot"] --> I["Python API"]
-        J["React Game Desk"] <-->|Local HTTP| I
+        J["React Trader Console"] <-->|Local HTTP| I
         I <-->|Requests and results| K["Private S3 session"]
         K <-->|Polling| L["EMR simulation service"]
     end
@@ -48,7 +48,7 @@ The warehouse contained [4,820,532 retained possessions](handoffs/2026-11-29-ful
 
 ## Research and operational records
 
-[Research & Review](../scripts/RAG/) retrieves evidence from news and injury reports. The [indexing record](handoffs/2026-12-01-local-vector-index.md) covers 2,100 source versions and 12,762 passages. MongoDB Atlas stores documents, local Qdrant indexes BGE-M3 embeddings, and an optional OpenAI call generates cited answers. The trader decides which assumption to test. Research does not automatically set weights.
+[Intelligence Hub](../scripts/RAG/) retrieves evidence from news and injury reports. The [indexing record](handoffs/2026-12-01-local-vector-index.md) covers 2,100 source versions and 12,762 passages. MongoDB Atlas stores documents, local Qdrant indexes BGE-M3 embeddings, and an optional OpenAI call generates cited answers. The trader decides which assumption to test. Research does not automatically set weights.
 
 The [Trader Ops MySQL schema](../scripts/create_trader_ops_core_tables.sql) defines replay sessions, checkpoints, scenarios, versions and activations. [Integration stopped at the DDL](handoffs/2026-12-03-ui-main-and-trader-ops-oltp.md). The replay application does not persist trader decisions there.
 
@@ -56,4 +56,4 @@ The [Trader Ops MySQL schema](../scripts/create_trader_ops_core_tables.sql) defi
 
 The [December EMR pilot](handoffs/2026-12-03-emr-online-monitor-live-pilot.md) recorded 106.8 seconds of computation for 10,000 paths per side at the opening state and 5.35 seconds for a warm 500-per-side request. The smaller budget trades precision for responsiveness. Neither time includes the full user experience. The [React pilot](handoffs/2026-12-03-game-desk-react-ui.md) displayed both distributions, but the full replay deadline target remains unverified. The service requires a running, billable cluster.
 
-Before a live rollout, the next engineering steps would be to handle event corrections and duplicate deliveries from a live feed, persist scenario versions, and instrument end-to-end latency and stale responses. Probability calibration and the value of human input require separate evaluation. The [KNN experiment](handoffs/2026-12-07-validation-run-ledger.md) used hindsight-assisted assumptions and ran separately from Game Desk.
+Before a live rollout, the next engineering steps would be to handle event corrections and duplicate deliveries from a live feed, persist scenario versions, and instrument end-to-end latency and stale responses. Probability calibration and the value of human input require separate evaluation. The [KNN experiment](handoffs/2026-12-07-validation-run-ledger.md) used hindsight-assisted assumptions and ran separately from Trader Console.

@@ -267,7 +267,7 @@ export default function App() {
   const [error, setError] = useState('')
   useEffect(() => { api('/api/game').then(setData).catch((failure) => setError(failure.message)) }, [])
   return <div className="app-shell">
-    <header className="topbar"><div className="brand"><span className="brand-mark">◎</span><div><strong>GAME DESK</strong><small>NBA SCENARIO MONITOR</small></div></div><nav aria-label="Main views"><button className={view === 'desk' ? 'active' : ''} onClick={() => setView('desk')}>Game Desk</button><button className={view === 'research' ? 'active' : ''} onClick={() => setView('research')}>Research &amp; Review</button></nav><div className="top-status"><i className={data?.service_connected ? 'connected' : ''} />{data?.service_connected ? 'EMR BRIDGE SET' : 'SERVICE OFFLINE'}</div></header>
+    <header className="topbar"><div className="brand"><span className="brand-mark">◎</span><div><strong>TRADER CONSOLE</strong><small>NBA SCENARIO MONITOR</small></div></div><nav aria-label="Main views"><button className={view === 'desk' ? 'active' : ''} onClick={() => setView('desk')}>Trader Console</button><button className={view === 'research' ? 'active' : ''} onClick={() => setView('research')}>Intelligence Hub</button></nav><div className="top-status"><i className={data?.service_connected ? 'connected' : ''} />{data?.service_connected ? 'EMR BRIDGE SET' : 'SERVICE OFFLINE'}</div></header>
     {error ? <div className="load-error">{error}</div> : !data ? <div className="load-state">Loading accepted game replay…</div> : view === 'desk' ? <GameDesk data={data} /> : <Research />}
   </div>
 }

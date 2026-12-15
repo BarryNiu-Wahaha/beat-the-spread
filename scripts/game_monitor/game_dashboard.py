@@ -21,7 +21,7 @@ from scripts.game_monitor.emr_monitor_client import get_forecast, post_forecast,
 from scripts.game_monitor.forecast_request import EMR_MODEL_VERSION, build_forecast_request
 
 
-PAGES = ("Game Monitoring", "What-if Simulator", "Research & Review")
+PAGES = ("Game Monitoring", "What-if Simulator", "Intelligence Hub")
 WEIGHT_LABELS = (("3pt", "3PT frequency"), ("2pt", "2PT frequency"),
                  ("turnover", "Turnover rate"), ("pace", "Pace"),
                  ("ft", "FT frequency"))
@@ -244,7 +244,7 @@ def render_remote_forecast(game, state, replay):
 
 def render_monitor(game, replay, states, baselines):
     if baselines is None:
-        st.title("Game Monitoring + What-if Simulator")
+        st.title("Trader Console")
         mode_label = ("UI preview with sample curves" if os.environ.get("GAME_MONITOR_PREVIEW") == "1"
                       else "EMR forecast per confirmed start")
         st.caption(f"Recorded game replay · SimPy mock API feed · {mode_label}")
@@ -461,7 +461,7 @@ def main():
     st.session_state.setdefault("replay_index", 0)
     st.session_state["replay_index"] = min(st.session_state["replay_index"], len(replay))
     st.session_state.setdefault("playback_elapsed", states[st.session_state["replay_index"]]["feed_elapsed"])
-    pages = ("Game Monitoring + Simulator", "Research & Review") if remote_mode else PAGES
+    pages = ("Trader Console", "Intelligence Hub") if remote_mode else PAGES
     if st.session_state.get("page") not in pages:
         st.session_state["page"] = pages[0]
     page = st.sidebar.radio("Dashboard", pages, key="page")

@@ -160,7 +160,7 @@ class DashboardTests(unittest.TestCase):
     def test_research_entry_is_marked_retrospective(self):
         script = Path(__file__).resolve().parents[1] / "scripts/game_monitor/game_dashboard.py"
         app = AppTest.from_file(str(script)).run(timeout=15)
-        app.sidebar.radio[0].set_value("Research & Review").run(timeout=15)
+        app.sidebar.radio[0].set_value("Intelligence Hub").run(timeout=15)
         self.assertFalse(app.exception)
         self.assertTrue(any("Retrospective research" in item.value for item in app.warning))
 
@@ -213,7 +213,7 @@ class DashboardTests(unittest.TestCase):
             app = AppTest.from_file(str(script)).run(timeout=15)
             self.assertFalse(app.exception)
             self.assertEqual(service["revision"], 1)
-            self.assertIn("Game Monitoring + What-if Simulator",
+            self.assertIn("Trader Console",
                           [item.value for item in app.title])
             self.assertIn("Final outcome distributions from this possession",
                           [item.value for item in app.subheader])
@@ -230,7 +230,7 @@ class DashboardTests(unittest.TestCase):
         with patch.dict(os.environ, {"GAME_MONITOR_PREVIEW": "1"}):
             app = AppTest.from_file(str(script)).run(timeout=15)
             self.assertFalse(app.exception)
-            self.assertIn("Game Monitoring + What-if Simulator",
+            self.assertIn("Trader Console",
                           [item.value for item in app.title])
             self.assertTrue(any("UI PREVIEW" in item.value for item in app.warning))
             app.button(key="run_comparison").click().run(timeout=15)

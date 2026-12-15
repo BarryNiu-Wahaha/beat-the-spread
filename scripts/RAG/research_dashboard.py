@@ -1,4 +1,4 @@
-"""Research & Review. Run with: streamlit run scripts/RAG/research_dashboard.py"""
+"""Intelligence Hub. Run with: streamlit run scripts/RAG/research_dashboard.py"""
 from contextlib import closing
 import hashlib
 import json
@@ -164,8 +164,8 @@ def answer_question(question, hits):
 
 def main(embedded=False):
     if not embedded:
-        st.set_page_config(page_title="Research & Review", page_icon="🏀", layout="wide")
-    st.title("Research & Review")
+        st.set_page_config(page_title="Intelligence Hub", page_icon="🏀", layout="wide")
+    st.title("Intelligence Hub")
     st.write("Find player and team background, injury reports, and the original evidence.")
     if not CORPUS.exists():
         st.error("The local research corpus is missing.")

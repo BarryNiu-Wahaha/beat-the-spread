@@ -1,5 +1,11 @@
 # Portfolio closeout · 2026-12-14 (New York)
 
+## Follow-up on the public presentation
+
+The two views are now **Trader Console** and **Intelligence Hub**. These labels supersede the earlier names in current navigation. Existing screenshots, course media, historical handoffs and internal paths such as `web/game-desk` retain the original names. Commit `ebe1ce9` added team credit and clarified KNN retrieval in the Spark studies. Commit `5b68b58` corrected the two links and added the clickable thumbnail. YouTube metadata showed [2:55 for the demo](https://youtu.be/AG9GakbZD-4) and [9:41 for the walkthrough](https://youtu.be/T-GDx4Bg4DA), rounded to three and ten minutes in the README. The naming change leaves the default simulation service unchanged. Additional prediction work is isolated on `feature/context-knn-study`.
+
+## Original closeout
+
 Documentation and recorded screenshot only. The [architecture guide](../architecture.md) connects batch ETL, the two warehouse consumers and the forecast request flow. The dated warehouse, pilot and validation records remain historical evidence. No test, build, forecast, benchmark, model validation or AWS operation was run for this closeout.
 
 ## Interview route

@@ -10,7 +10,7 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
-| 作品集与演示入口 | [Portfolio closeout](docs/handoffs/2026-12-14-portfolio-closeout.md) | Data Engineer 作品集以[系统架构](docs/architecture.md)、Spark、数据质量与[仓库指南](scripts/warehouse/README.md)为主线。仅文档整理，保留原验收记录；本次未运行测试、演示或模型验证。 |
+| 作品集与演示入口 | [Portfolio closeout](docs/handoffs/2026-12-14-portfolio-closeout.md) | 已更新[系统架构](docs/architecture.md)、[仓库指南](scripts/warehouse/README.md)、视频时长与入口。两视图现称 Trader Console 和 Intelligence Hub，取代下文旧界面名称；旧截图、运行记录与脚本路径保留。新增模型实验独立分支。 |
 | 全部验证运行与最终结果 | [逐跑交接总账](docs/handoffs/2026-12-07-validation-run-ledger.md) | 12 次提交，10 次完成、2 次取消。标准化 K=3、1.2 倍在第六场总分 MAE 改善 0.550 分；后续 K=10 已完成，K=20 已取消。此前三份主题交接保留。 |
 | KNN 比赛状态检索与五场验证 | [KNN 分支与五项联合调整结果](docs/handoffs/2026-12-07-knn-state-validation.md) | 用户批准独立 KNN 验证分支。近期权重下五项联合 1.5× 的分差／总分 MAE 为 9.609／21.890。联合 2.0× 已取消，集群保留。 |
 | 当前任务：更强 trader 权重 | [1.5／1.8／2.0 复用实验](docs/handoffs/2026-12-07-trader-strength-sweep.md) | Step `s-07050781YNQ8C1GBJ2T1` COMPLETED，50节点／300,000新路径；模型／自动baseline／1.2复用。主对照是自动1.0 vs 人工调整，70%／80%均报告。1.5/80%假设账本平均毛利增量+$1,461.22但范围跨零；预测改善微小不一致，非稳定盈利证据。历史检索权重未改 |

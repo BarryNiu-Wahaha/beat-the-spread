@@ -172,6 +172,9 @@ class ContextTests(unittest.TestCase):
             self.assertEqual(reply["status"], "ready", reply.get("error"))
             self.assertEqual(reply["model_version"], service.version)
             self.assertEqual(reply["result"]["scenario"]["runs"], 40)
+            self.assertEqual(reply["result"]["retrieval"], dict(
+                start_type="turnover", groups=2, closest_type="turnover",
+                matching_groups=1, historical_rows=320))
             json.dumps(reply, allow_nan=False)
             del request["weights"]
             service.send(None, None, dict(request, request_id="two"))

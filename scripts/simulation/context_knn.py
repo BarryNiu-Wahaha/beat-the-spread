@@ -144,6 +144,18 @@ class ContextModel:
             self.queries[key] = self.index.nearest(key[2], self.k)
         return key, self.queries[key]
 
+    def describe_start(self, state):
+        """Describe only the observed query. Later states depend on individual draws."""
+        team = state["offense_team_id"]
+        margin = state["home_score"] - state["away_score"]
+        if team != state["home_team_id"]:
+            margin = -margin
+        _, cells = self.candidates(team, state["period"], state["clock"], margin, state["start_type"])
+        return dict(start_type=state["start_type"], groups=len(cells),
+                    closest_type=cells[0][0][-1],
+                    matching_groups=sum(cell[-1] == state["start_type"] for cell, _ in cells),
+                    historical_rows=sum(len(self.index.cells[cell]) for cell, _ in cells))
+
     def _weighted_cell(self, cell, team, settings):
         cache_key = cell, team, settings
         if cache_key not in self.cell_cache:

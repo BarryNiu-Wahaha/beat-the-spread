@@ -7,6 +7,21 @@ const WEIGHTS = [
 ]
 const HORIZONS = ['Rest of game', 'Next 5 team possessions', 'Next 10 team possessions']
 const SOURCES = ['All sources', 'news', 'injury_report', 'injury_source_summary']
+const STARTS = {
+  made_free_throw: 'After a made free throw', made_shot: 'After a made field goal',
+  defensive_rebound: 'After a defensive rebound', turnover: 'After a turnover',
+  jump_ball: 'After a jump ball', period_start: 'Period start',
+}
+
+function ForecastContext({ retrieval }) {
+  if (!retrieval) return <span className="eyebrow">GAME FORECAST</span>
+  const { start_type, matching_groups, groups, historical_rows } = retrieval
+  const detail = `At this start, ${matching_groups} of ${groups} groups match the previous event. ` +
+    `${historical_rows.toLocaleString()} historical rows before weighting. Each simulated start gets a new lookup.`
+  return <span className="eyebrow" title={detail}>
+    {STARTS[start_type] || 'Possession start'} · {matching_groups ? `${groups} KNN groups` : 'No matching start type'}
+  </span>
+}
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -186,7 +201,10 @@ function GameDesk({ data }) {
       </section>
 
       <section className="forecast panel">
-        <div className="panel-heading"><div><span className="eyebrow">GAME FORECAST</span><h2>Final outcome</h2></div><span className={`status ${forecast.status}`}><i />{forecast.status === 'ready' ? 'Simulated' : forecast.status === 'pending' ? 'Calculating' : forecast.status === 'finished' ? 'Final score' : 'Unavailable'}</span></div>
+        <div className="panel-heading">
+          <div><ForecastContext retrieval={forecast.result?.retrieval} /><h2>Final outcome</h2></div>
+          <span className={`status ${forecast.status}`}><i />{forecast.status === 'ready' ? 'Simulated' : forecast.status === 'pending' ? 'Calculating' : forecast.status === 'finished' ? 'Final score' : 'Unavailable'}</span>
+        </div>
         {forecast.status === 'failed' && <div className="inline-error">{forecast.error}</div>}
         <div className="metrics">
           <Metric label="HOME WIN" value={shown ? `${(shown.win_prob_home * 100).toFixed(1)}%` : '—'} baseline={scenario ? `${(baseline.win_prob_home * 100).toFixed(1)}%` : null} />
@@ -199,7 +217,9 @@ function GameDesk({ data }) {
           <Histogram title="FINAL TOTAL POINTS" baseline={baseline?.total_histogram} scenario={scenario?.total_histogram} />
         </div>
         <div className="rates">
-          <span className="rates-title">ACHIEVED RATES <small>adjusted offense</small></span>
+          <span className="rates-title" title="Share of sampled possessions for the adjusted offense. Event types can overlap.">
+            ACHIEVED RATES <small>{scenario?.sampled_target_possessions != null ? `${scenario.sampled_target_possessions.toLocaleString()} possessions` : 'adjusted offense'}</small>
+          </span>
           {WEIGHTS.map(([name, , resultLabel]) => <div key={name}><span>{resultLabel}</span><b>{scenario ? (name === 'pace' ? `${scenario.sampled_mean_duration.toFixed(1)}s` : `${((scenario.sampled_rates?.[name] || 0) * 100).toFixed(1)}%`) : '—'}</b></div>)}
         </div>
         <div className="forecast-footer"><span>{baseline ? `${baseline.runs} base${scenario ? ` + ${scenario.runs} trader` : ''} paths · ${forecast.elapsed_seconds?.toFixed(1) || '0.0'}s compute` : `${paths} paths / side · awaiting result`}</span><span>Model {data.model_version} · spread {active?.spread ?? -6.5}</span></div>

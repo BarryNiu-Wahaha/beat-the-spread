@@ -42,7 +42,8 @@ class LocalContextService:
             raise ValueError("Request does not match local game and model")
         # Per-request caches bound memory as traders change the weights.
         model = ContextModel(self.index, self.home, self.away, self.spec["features"], self.spec["k"])
-        result = dict(paths_per_side=self.paths, seed=request["seed"])
+        result = dict(paths_per_side=self.paths, seed=request["seed"],
+                      retrieval=model.describe_start(state))
         sides = {"baseline": {}}
         if "weights" in request:
             sides["scenario"] = request["weights"]

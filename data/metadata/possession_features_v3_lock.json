@@ -1,0 +1,40 @@
+{
+  "version": "possession_features_v3",
+  "protocol_sha256": "3d14a97edef60ff05f77c6c4082d209f00b20ebbf841ed590070cbc1bb50ea80",
+  "etl_hashes": {
+    "emr_possession_features.py": "9f1c0dc06285782071d50a31a8aa33272aaec7e9f595f3c9a5edddf2d6c13390",
+    "possession_features.py": "ca7f8be6a506eb7c734d308c026ec11d2e936ebde5f298e6012812e6e3891827",
+    "team_totals.parquet": "43b76e441d386919ab397f80ee2dc560a42d9816bb96d4d1ef3733ed3330690e"
+  },
+  "selected": [
+    "after_timeout"
+  ],
+  "folds": {
+    "22016": {
+      "train_games": 1007,
+      "train_ends": "2016-04-13",
+      "train_rows": 187920,
+      "score_starts": "2016-10-25",
+      "score_games": 355,
+      "score_rows": 68965,
+      "original_brier": 0.879978888843883,
+      "base_brier": 0.8765446420952753,
+      "selected_brier": 0.8763940166150921
+    },
+    "22017": {
+      "train_games": 1033,
+      "train_ends": "2017-04-12",
+      "train_rows": 194670,
+      "score_starts": "2017-10-18",
+      "score_games": 552,
+      "score_rows": 107797,
+      "original_brier": 0.8834982148713931,
+      "base_brier": 0.8796738091960309,
+      "selected_brier": 0.879531904862805
+    }
+  },
+  "candidates": 33,
+  "selected_brier": 0.8783037347107233,
+  "base_brier": 0.8784490525027914,
+  "original_brier": 0.882120749888189
+}

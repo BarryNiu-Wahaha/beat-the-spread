@@ -2,9 +2,15 @@
 
 **My team and I built Game Desk to bring human judgment into the prediction loop.** A sportsbook trader may spot a shift in playing style that the historical model misses. During an NBA replay, the trader can translate that observation into a temporary adjustment, rerun the forecast and compare the result with the unchanged baseline.
 
-[System architecture](docs/architecture.md) · [Spark job](scripts/warehouse/run_emr_regular_season_warehouse.py) · [Warehouse schema & quality checks](scripts/warehouse/README.md) · [See the replay](#what-if-dallas-takes-more-threes) · [2-minute overview](https://youtu.be/T-GDx4Bg4DA)
-
 **My role · Barry Niu, data engineering** — I built a PySpark pipeline on Amazon EMR that turned **12.47 million regular-season events into 4.82 million audited possessions** in an S3 Parquet warehouse. I also built the conditional simulation service and connected it to a React replay through a Python API.
+
+[System architecture](docs/architecture.md) · [Spark job](scripts/warehouse/run_emr_regular_season_warehouse.py) · [Warehouse schema & quality checks](scripts/warehouse/README.md) · [See the replay](#what-if-dallas-takes-more-threes)
+
+## [▶ Watch the 3-minute demo](https://youtu.be/AG9GakbZD-4)
+
+[![Play the NBA Game Simulator demo on YouTube](docs/dashboard_previews/nba-demo.png)](https://youtu.be/AG9GakbZD-4)
+
+**[Watch the 10-minute technical walkthrough](https://youtu.be/T-GDx4Bg4DA)**
 
 Independent academic team project using DraftKings as a case study. The team has no official affiliation with DraftKings.
 
@@ -69,6 +75,6 @@ The [Python API](scripts/game_monitor/web_api.py#L100-L137) checks replies again
 
 ## Explore further
 
-- **Run or review the demo** with the [full video](https://youtu.be/AG9GakbZD-4), [setup guide](docs/game-desk-demo.md), [script map](scripts/README.md) and [team presentation](Game%20Outcome%20Simulation%20%26%20Spread%20Analysis%20Deck.pdf). Forecasts require private AWS resources. There is no public production endpoint or live game feed.
+- **Run or review the demo** with the [setup guide](docs/game-desk-demo.md), [script map](scripts/README.md) and [team presentation](Game%20Outcome%20Simulation%20%26%20Spread%20Analysis%20Deck.pdf). Forecasts require private AWS resources. There is no public production endpoint or live game feed.
 - **Research & Review** uses [document retrieval](scripts/RAG/) to show evidence for a trader’s judgment. The [indexing record](docs/handoffs/2026-12-01-local-vector-index.md) covers 12,762 passages. A teammate contributed the [Trader Ops schema](scripts/create_trader_ops_core_tables.sql). Saving UI actions to it remains planned.
 - **Separate modeling experiment** — The [KNN study](docs/handoffs/2026-12-07-validation-run-ledger.md) selected a configuration on five games and evaluated it on one held-out game. Total-score MAE fell from 19.22 to 18.67 points while margin MAE rose from 10.96 to 10.97. The simulated trader used hindsight for direction. This study cannot establish real trader performance or validate the Game Desk baseline.

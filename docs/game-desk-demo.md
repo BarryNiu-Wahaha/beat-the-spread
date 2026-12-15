@@ -1,0 +1,65 @@
+# Game Desk replay guide
+
+[Back to the walkthrough](../README.md) · [Recorded comparison](dashboard_previews/game-desk-replay.png) · [Prior browser run](handoffs/2026-12-03-game-desk-react-ui.md#verification-and-remaining-limits)
+
+**For reviewers**, the screenshot and [video](https://youtu.be/AG9GakbZD-4) show the workflow without cloud access. A clone contains the source and frontend lockfile. The replay cache, S3 warehouse and model are private.
+
+**For maintainers**, these PowerShell instructions consolidate the December pilot and current entry points. They were not rerun during the portfolio closeout. No historical cluster ID or session address should be assumed active.
+
+## 1. Prepare the local build
+
+From the repository root, use an activated Python environment with pip, Git, Node.js and npm. The [lockfile](../web/game-desk/package-lock.json) includes packages requiring Node `^20.19.0 || >=22.12.0`. The [Python requirements](../requirements.txt) are unpinned. The original workstation used a Conda environment named `msba`.
+
+```powershell
+python -m pip install -r requirements.txt
+npm --prefix web/game-desk ci
+npm --prefix web/game-desk run build
+```
+
+The build produces `web/game-desk/dist`. The [Python server](../scripts/game_monitor/web_api.py) serves that directory and the API together. It also needs an accepted replay snapshot at startup. The build alone cannot supply game data.
+
+## 2. Connect an authorized EMR session
+
+This step sends real AWS requests and can incur costs. Use only with the resource owner's approval. For a local API restart with a ready session and intact cache, go to step 3.
+
+- Use an authenticated AWS CLI profile with access to the project’s S3 data, jobs and bridge prefixes and permission to inspect EMR and submit steps. The cluster needs access to the service code, model and bridge.
+- The [replay loader](../scripts/game_monitor/prepare_game_monitor.py) sets `SOURCE` and `GAME_ID` for game `0022201224`. The [launcher](../scripts/game_monitor/run_emr_monitor.py) sets `MODEL`, `JOBS_ROOT` and `BRIDGE_ROOT`. Changing the AWS profile does not redirect these private paths. For a separate environment, consult the [course reproduction branch](https://github.com/BarryNiu-Wahaha/beat-the-spread/blob/submission/course-zip-instructions/README.md) and [data inventory](../data/README.md) before provisioning anything.
+- Use an existing Spark cluster in `us-east-1`. The launcher checks for `WAITING` or `RUNNING`, rejects `AutoTerminate=true` and requires at least 600 seconds if an idle timeout is configured with the default launcher settings.
+
+Replace both placeholders and verify the account.
+
+```powershell
+$AwsProfile = 'YOUR_PROFILE'
+$ClusterId = 'j-YOUR-CLUSTER-ID'
+aws sts get-caller-identity --profile $AwsProfile --region us-east-1
+```
+
+Choose **one** command. Both request 500 baseline and 500 scenario paths.
+
+**New service on a prepared cluster** — This rebuilds the local 223-possession replay from S3, uploads versioned service code as needed and submits a long-running EMR Step.
+
+```powershell
+python scripts/game_monitor/run_emr_monitor.py --cluster-id $ClusterId --aws-profile $AwsProfile
+```
+
+**Recheck a running service** — Requires the matching local session receipt, source version and replay. It reuses the active Step.
+
+```powershell
+python scripts/game_monitor/run_emr_monitor.py --cluster-id $ClusterId --aws-profile $AwsProfile --check-existing
+```
+
+Wait for a ready receipt. Under `.local/emr-monitor-replay/`, the API reads `manifest.json`, `game.json` and `replay.json`. The launcher records the Step in `session.json` and writes the verified S3 session address to `bridge.txt`. If startup times out, inspect the Step and receipt before retrying.
+
+## 3. Start the local API and replay
+
+Use the same PowerShell session or set `$AwsProfile` again. Check for an old `GAME_MONITOR_SERVICE_URL` environment variable first. It takes precedence over `bridge.txt`, and an explicit `--bridge` overrides both.
+
+```powershell
+python scripts/game_monitor/web_api.py --port 8600 --aws-profile $AwsProfile
+```
+
+Open [Game Desk](http://127.0.0.1:8600). Loading the game can trigger a forecast. At possession 1, set Dallas to **1.25×** for three-point attempts and click **Run comparison**. Look for two distributions, achieved rates and both path counts. The [timing trial scenario](../scripts/game_monitor/demo_game_scenario.json) uses **1.2×** independently.
+
+**EMR bridge set** means the API has an address. A completed response confirms a working forecast. Restart the API after changing sessions. Ctrl+C stops the local server only. The launcher neither creates nor terminates clusters, so coordinate shutdown separately with the owner.
+
+Research & Review has separate [corpus and vector index requirements](handoffs/2026-12-01-local-vector-index.md). Keyword search uses the local corpus, semantic search uses the Qdrant index, full documents require Atlas and generated answers require `OPENAI_API_KEY`. The Dallas replay does not require these services.

@@ -1,6 +1,6 @@
 # Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对及交接更新：**2026-12-15（EMR 回合特征 ETL、跨赛季筛选与阵容变化核查）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对及交接更新：**2026-12-15（阵容预测实验完成本地事件导出，按用户要求暂停）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
@@ -10,6 +10,7 @@
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
+| 最新暂停位置：球队与球员变化 | [阵容实验与 AWS 核查](docs/handoffs/2026-12-15-roster-aware-forecast.md) | `feature/roster-aware-forecast` 本地导出 11,440 场赛程、3,993,292 行事件。未重建阵容或训练模型。未新开集群、上传 S3 或修改安全组。用户要求今天到此为止。下次从导出核验开始，v3 仍是最近完成的实验。 |
 | 最新任务：回合特征 ETL 和筛选 | [v3 交接](docs/handoffs/2026-12-15-context-knn-study.md#emr-possession-feature-etl-and-selection) · [特征逐项比较与历史权重](docs/report/possession-features-v3/README.md) | `feature/possession-feature-selection` 独立分支。EMR 构建并读回核对 947,534 个回合起点。本地在抢断标记和末分钟罚球规则之上筛选 12 类、33 个候选，仅新增 `after_timeout`。2018–19 留出 137,651 个起点，Brier 降 0.000172。80 场整场分布误差差值区间跨零。仅供研究，未接入界面。 |
 | 可选本地引擎 v2 | [Context KNN、按日期验证与本地服务](docs/handoffs/2026-12-15-context-knn-study.md#earlier-v2-decision-after-the-holdout) | `feature/context-knn-study` 独立分支。191 场验证后冻结 K=7、主客场、进攻队与对手防守。[148 场留出结果](docs/report/context-knn-v2/README.md)共 888,000 路径，平均 CRPS 7.408，条件基准 7.583，标准化 KNN 7.412。不得用留出集二次调参。[末分钟罚球与抢断标记](docs/report/context-knn-v2/README.md#follow-up-on-turnovers-and-transition-opportunities)在 v2 单独探索，随后在 v3 合并评估。 |
 | 作品集与演示入口 | [Portfolio closeout](docs/handoffs/2026-12-14-portfolio-closeout.md) | 已更新[系统架构](docs/architecture.md)、[仓库指南](scripts/warehouse/README.md)、视频时长与入口。两视图现称 Trader Console 和 Intelligence Hub，取代下文旧界面名称；旧截图、运行记录与脚本路径保留。新增模型实验独立分支。 |

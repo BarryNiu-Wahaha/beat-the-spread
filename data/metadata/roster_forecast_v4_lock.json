@@ -1,0 +1,41 @@
+{
+  "version": "roster_forecast_v4",
+  "protocol_sha256": "f937623bbc44195e8c186ad7d10ca40994eee686028ef318f37826ee47774987",
+  "validation_inputs": {
+    "22006": "11518bc62c6c01b8008bccb9c9c6f7d3a60f632c838848b1cecda5820e0cff21",
+    "22007": "ddbe20f165556f5af4637e6f6429aca56f8f1125f64ed66fad28800a98957a35",
+    "22008": "c6c86084aa8023529f7973bf12d199615edc59d5561f0ca1098ad0dddbe9c93a",
+    "22009": "03d39ac295823f223657aa00602c3c137e6d9512f7d72696e576ec234f0f0c96",
+    "22010": "9fb187ebeb110e653ce48ec876fca7c29e8a76175683aa6fff342c23ecd48928"
+  },
+  "base_brier": 0.8731873544111736,
+  "selected_brier": 0.8723884088569321,
+  "team": "update",
+  "features": [
+    "clock_detail",
+    "quarter",
+    "previous_duration",
+    "late_pressure",
+    "leader_on"
+  ],
+  "folds": {
+    "22009": {
+      "train_games": 1059,
+      "train_rows": 191837,
+      "train_last": "2009-04-15",
+      "first": "2009-10-28",
+      "last": "2010-04-14",
+      "games": 321,
+      "starts": 59881
+    },
+    "22010": {
+      "train_games": 1021,
+      "train_rows": 185352,
+      "train_last": "2010-04-14",
+      "first": "2010-10-26",
+      "last": "2011-04-13",
+      "games": 303,
+      "starts": 56175
+    }
+  }
+}

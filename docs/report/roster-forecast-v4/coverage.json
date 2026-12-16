@@ -1,0 +1,82 @@
+[
+  {
+    "season": 22006,
+    "starts": 66435,
+    "games": 359,
+    "shot_load": 48153,
+    "minute_load": 48087,
+    "continuity": 0
+  },
+  {
+    "season": 22007,
+    "starts": 63996,
+    "games": 349,
+    "shot_load": 46322,
+    "minute_load": 46322,
+    "continuity": 61732
+  },
+  {
+    "season": 22008,
+    "starts": 64637,
+    "games": 351,
+    "shot_load": 46474,
+    "minute_load": 46474,
+    "continuity": 62525
+  },
+  {
+    "season": 22009,
+    "starts": 59934,
+    "games": 321,
+    "shot_load": 43201,
+    "minute_load": 43201,
+    "continuity": 57317
+  },
+  {
+    "season": 22010,
+    "starts": 56208,
+    "games": 303,
+    "shot_load": 40255,
+    "minute_load": 40189,
+    "continuity": 53684
+  },
+  {
+    "season": 22011,
+    "starts": 47681,
+    "games": 258,
+    "shot_load": 34177,
+    "minute_load": 34177,
+    "continuity": 45733
+  },
+  {
+    "season": 22019,
+    "starts": 111940,
+    "games": 555,
+    "shot_load": 80729,
+    "minute_load": 80570,
+    "continuity": 0
+  },
+  {
+    "season": 22020,
+    "starts": 116585,
+    "games": 584,
+    "shot_load": 83689,
+    "minute_load": 83608,
+    "continuity": 110970
+  },
+  {
+    "season": 22021,
+    "starts": 126252,
+    "games": 640,
+    "shot_load": 91574,
+    "minute_load": 91574,
+    "continuity": 120846
+  },
+  {
+    "season": 22022,
+    "starts": 86755,
+    "games": 434,
+    "shot_load": 63331,
+    "minute_load": 63331,
+    "continuity": 83513
+  }
+]

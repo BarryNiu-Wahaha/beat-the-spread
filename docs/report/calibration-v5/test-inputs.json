@@ -1,0 +1,13 @@
+[
+  {
+    "season": 22005,
+    "accepted": 337,
+    "reserved": 40,
+    "excluded": {},
+    "games": 297,
+    "starts": 54360,
+    "first": "2005-11-02",
+    "last": "2006-03-31",
+    "sha256": "c78c739e5c99b4bb72647c0006f8864858b17fc1f73328df77fce72aabf59fe0"
+  }
+]

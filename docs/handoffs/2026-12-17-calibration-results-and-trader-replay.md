@@ -6,6 +6,10 @@ The local branch `feature/calibration-blind-replay` completed the test registere
 
 The team-updated baseline produced 594,000 paths across 297 games and four checkpoints per game from November 2005 through March 2006. Calibration reduced average margin and total CRPS from 6.207 to 6.132. The paired 95% interval for the difference was −0.142 to −0.009 points. Total coverage at 80% increased from 72.4% to 79.8% while the average interval widened by 6.46 points. Home win Brier score rose slightly. Applying a mechanical halftime pace change in 190 games added 95,000 paths. Its effect on CRPS was inconclusive.
 
+### Reading the 80% interval
+
+For an interval of 170–205 points, a final total of 192 counts as covered and 210 falls outside. Endpoints count as covered. Across 1,188 checkpoint forecasts, 948 calibrated intervals contained the final total (79.8%) and 240 missed (20.2%). Misses include both tails. Each game's four forecasts share one final score. A single game contributes a hit or a miss at each checkpoint. [Held-out scores](../report/calibration-v5/test.json)
+
 ## Reproduce the run
 
 From the repository root in the existing msba environment, the successful study uses these private inputs. Preserve existing outputs and use unused destination names for new runs. Earlier development and input preparation are documented in the December 16 handoff.

@@ -4,6 +4,8 @@
 
 ## 每次开始工作时：先读取最新交接
 
+V5 指标口径见[80% 预测区间与实际覆盖率](docs/handoffs/2026-12-17-calibration-results-and-trader-replay.md#reading-the-80-interval)。
+
 每次读取本文件开始或恢复项目工作时，必须检查 [docs/handoffs/](docs/handoffs/) 的文件清单，并阅读与当前任务相关的最新交接文档。不能只依赖之前会话的记忆或本文件中的摘要。
 
 当前交接入口（更新于 2026-12-17，路径相对于仓库根目录）

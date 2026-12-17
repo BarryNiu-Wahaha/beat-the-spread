@@ -29,7 +29,8 @@ def schedule(warehouse, season):
     games = games.merge(audit, on="game_id", validate="one_to_one")
     if len(games) != len(audit):
         raise ValueError("Game audit missing from schedule")
-    games["game_date"] = pd.to_datetime(games.game_date)
+    # Parquet represents the source's whole-second dates as milliseconds.
+    games["game_date"] = pd.to_datetime(games.game_date).dt.as_unit("ms")
     return games.loc[games.status.eq("accepted")].sort_values(["game_date", "game_id"])
 
 

@@ -1,0 +1,59 @@
+[
+  {
+    "season": 22000,
+    "accepted": 286,
+    "reserved": 0,
+    "excluded": {},
+    "games": 286,
+    "starts": 53064,
+    "first": "2000-10-31",
+    "last": "2001-04-17",
+    "sha256": "0590d1110d034b6f912ce689a31fcc4c138bed7e56f008a60dba55a6fd506ac8"
+  },
+  {
+    "season": 22001,
+    "accepted": 243,
+    "reserved": 0,
+    "excluded": {},
+    "games": 243,
+    "starts": 44430,
+    "first": "2001-10-30",
+    "last": "2002-04-17",
+    "sha256": "b1fe4939d49c945c24f556171fc50a2a30fea4bdc577031b2b4f63c41f34bcb8"
+  },
+  {
+    "season": 22002,
+    "accepted": 260,
+    "reserved": 0,
+    "excluded": {},
+    "games": 260,
+    "starts": 47649,
+    "first": "2002-10-30",
+    "last": "2003-04-16",
+    "sha256": "2661412a2672a60bb87c22649a28e140cd375acee2f5597db96ff94be0031d6a"
+  },
+  {
+    "season": 22003,
+    "accepted": 305,
+    "reserved": 0,
+    "excluded": {
+      "Unclassified foul type 7": 1
+    },
+    "games": 304,
+    "starts": 55324,
+    "first": "2003-10-29",
+    "last": "2004-04-14",
+    "sha256": "81031ffe67dc8a258335dcf9e4c978ecd25a9ae12581577218b6407df42f9b24"
+  },
+  {
+    "season": 22004,
+    "accepted": 299,
+    "reserved": 0,
+    "excluded": {},
+    "games": 299,
+    "starts": 54752,
+    "first": "2004-11-02",
+    "last": "2005-04-20",
+    "sha256": "1430c8717f264ef34b651fb45ad477b0518982316e89a3294de8be5780ead894"
+  }
+]

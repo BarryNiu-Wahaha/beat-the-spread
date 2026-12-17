@@ -1,6 +1,7 @@
 """Evaluate the locked v4 forecast and v3 reference on two separate chronological panels."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -68,7 +69,7 @@ def init_worker(inputs, season, effects):
     _POOL = (*fit(training_rows(inputs, season)), effects)
 
 
-def forecast(task):
+def forecast(task, *, batch=0):
     gid, starts, adjustments, final_home, final_away = task
     index, rules, effects = _POOL
     first = starts[0][2]
@@ -77,10 +78,13 @@ def forecast(task):
               "team": RosterModel(index, home, away, rules, adjustments, {}),
               "selected": RosterModel(index, home, away, rules, adjustments, effects)}
     records = []
+    # Batch zero is the registered run. Other batches change only the random
+    # path IDs, keeping the same IDs across models at a given checkpoint.
+    path_ids = range(batch * PLAN["paths"], (batch + 1) * PLAN["paths"])
     for label, seq, state in starts:
         seed = f"{PLAN['seed']}:{gid}:{seq}"
         for name, model in models.items():
-            paths = model.simulate(state, {}, home, seed, range(PLAN["paths"]))
+            paths = model.simulate(state, {}, home, seed, path_ids)
             metrics = forecast_metrics(paths, final_home, final_away)
             records.append(dict(game_id=gid, checkpoint=label, seq=seq, engine=name,
                                 paths=len(paths), **metrics))
@@ -112,13 +116,15 @@ def path_summary(panel):
     return result
 
 
-def evaluate(inputs, warehouse, events, output, panel, workers):
+def evaluate(inputs, warehouse, events, output, panel, workers, batch=0):
     lock = verify_lock(inputs)
     team, features = lock["team"], lock["features"]
     season = PLAN["test_season"] if panel == "historical" else PLAN["transfer_season"]
     output.mkdir(parents=True, exist_ok=False)
     fold = Scores(inputs, warehouse, season, [team], features)
     summary = dict(panel=panel, season=season, selection_sha256=fingerprint(lock), **fold.info)
+    if batch:
+        summary["supplemental_batch"] = batch
     summary["brier"] = possession_summary(fold, output, team, features)
     tasks, summary["skipped"] = checkpoints(fold, events, team)
     summary["inputs"] = panel_digest(inputs, range(season-PLAN["train_seasons"], season+1))
@@ -129,7 +135,7 @@ def evaluate(inputs, warehouse, events, output, panel, workers):
     destination = output / "forecasts.csv"
     with ProcessPoolExecutor(max_workers=workers, initializer=init_worker,
                              initargs=(inputs, season, effects)) as pool:
-        for i, rows in enumerate(pool.map(forecast, tasks), 1):
+        for i, rows in enumerate(pool.map(partial(forecast, batch=batch), tasks), 1):
             pd.DataFrame(rows).to_csv(destination, index=False, mode="a", header=i == 1)
             if i % 10 == 0 or i == 1:
                 print(f"Completed {i}/{len(tasks)} games", flush=True)
@@ -148,4 +154,6 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--panel", choices=("historical", "transfer"), required=True)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--batch", type=int, choices=(0, 1, 2), default=0,
+                        help="Use 0 for the locked run and 1 or 2 for a simulation noise check.")
     evaluate(**vars(parser.parse_args()))

@@ -1,5 +1,7 @@
 # Roster-aware forecasts · December 15, 2026
 
+**December 16 update.** [The completed v4 study](2026-12-16-roster-feature-evaluation.md) supersedes the pause and resume checklist below. The export and AWS observations remain the December 15 record.
+
 **Paused at the user's request at 14:32 New York time.** The local player-event export finished and no job remains running from this session. The next experiment is on `feature/roster-aware-forecast`, branched from `7f4e34b`. Changes from this session are local and uncommitted. No push or deployment.
 
 ## Decision and evidence

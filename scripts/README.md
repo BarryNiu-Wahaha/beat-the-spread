@@ -28,6 +28,7 @@ The [warehouse guide](warehouse/README.md) traces a Dallas possession through th
 - `run_emr_pilot_warehouse.py`: build and verify the single-game EMR pilot.
 - `pilot_possession_query.sql`: Spark SQL used by the single-game pilot.
 - [run_possession_features.py](warehouse/run_possession_features.py) prepares the team totals and a finite [Spark step](warehouse/emr_possession_features.py). [possession_features.py](warehouse/possession_features.py) reconstructs pregame and possession-start features. [verify_possession_features.py](warehouse/verify_possession_features.py) checks the S3 readback against the local source.
+- [export_rotation_events.py](warehouse/export_rotation_events.py) reads player events from SQLite. [build_rotation_history.py](warehouse/build_rotation_history.py) separates observable [lineups](warehouse/rotation_features.py) from completed-game totals. [prepare_roster_inputs.py](warehouse/prepare_roster_inputs.py) joins historical player shares to possession starts for the local v4 study.
 
 ## `simulation/`
 
@@ -42,6 +43,7 @@ Model preparation and complete-game path simulation using the existing S3 posses
 - [turnover_context.py](simulation/turnover_context.py) joins possession boundaries to source events, checks team and clock agreement, and compares the [steal feature and combined sampler](../docs/report/context-knn-v2/README.md#follow-up-on-turnovers-and-transition-opportunities) on the same validation games.
 - [feature_history.py](simulation/feature_history.py), [select_features.py](simulation/select_features.py) and [evaluate_features.py](simulation/evaluate_features.py) join the verified inputs, compare 33 candidates over two seasons and score the locked choice on a third. The [v3 report](../docs/report/possession-features-v3/README.md) explains the result.
 - [feature_model.py](simulation/feature_model.py) simulates the selected research model. [feature_artifact.py](simulation/feature_artifact.py) exports its replay pool and [audit_feature_history.py](simulation/audit_feature_history.py) measures historical weights and changes in who took shots. The v3 files are separate from the v2 launcher.
+- [roster_history.py](simulation/roster_history.py) updates team profiles before each game. [select_roster_features.py](simulation/select_roster_features.py) chooses features and [evaluate_roster.py](simulation/evaluate_roster.py) tests the [frozen sampler](simulation/roster_model.py) against v3 and the team update alone. See the [v4 results](../docs/report/roster-forecast-v4/README.md) and [reproduction steps](../docs/handoffs/2026-12-16-roster-feature-evaluation.md#reproduce-locally).
 
 ## `game_monitor/`
 

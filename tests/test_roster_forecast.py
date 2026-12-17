@@ -4,6 +4,9 @@ import unittest
 import numpy as np
 import pandas as pd
 
+from scripts.simulation.audit_roster_results import batch_comparison, losses
+from scripts.simulation.audit_team_update import controls
+from scripts.simulation.evaluate_roster import path_summary
 from scripts.simulation.roster_checkpoints import query_state
 from scripts.simulation.roster_history import BINS, state_levels, team_adjustments
 from scripts.simulation.roster_model import RosterModel, SELECTED
@@ -11,6 +14,50 @@ from scripts.simulation.select_roster_features import factors_by_level
 
 
 class TestRosterForecast(unittest.TestCase):
+    def test_league_control_freezes_every_team_on_the_same_date(self):
+        def game(gid, day, home, away):
+            return [dict(game_id=gid, game_date=pd.Timestamp(2020, 1, day),
+                         home_team_id=home, away_team_id=away, offense_team_id=t,
+                         offense_points=2, duration_seconds=5,
+                         end_type="made_shot", start_event=1, end_event=2)
+                    for t in (home, away)]
+        index = SimpleNamespace(codes=np.arange(BINS), mass=np.ones(BINS), profiles={})
+        games = pd.DataFrame(game("a", 1, 1, 2) + game("b", 2, 3, 4) + game("c", 2, 1, 2)
+                             + game("d", 3, 1, 2))
+
+        def measure():
+            actual = team_adjustments(games.iloc[:0], games, index, {}, ["update"])["update"]
+            return controls(games, index, actual)["pooled"]
+
+        before = measure()
+        games.loc[games.game_id.eq("b"), "offense_points"] = 0
+        after = measure()
+        np.testing.assert_array_equal(before["c", 1], after["c", 1])
+        self.assertFalse(np.array_equal(before["d", 1], after["d", 1]))
+
+    def test_points_time_and_joint_scores_use_distinct_axes(self):
+        # Code 11 = two points in time bin 1. One prediction misses only
+        # the time, one misses only the points, and one gets both right.
+        scores = losses(np.eye(25)[[12, 16, 11]], np.array([11, 11, 11]))
+        np.testing.assert_array_equal(scores["joint"], [2., 2., 0.])
+        np.testing.assert_array_equal(scores["points"], [0., 2., 0.])
+        np.testing.assert_array_equal(scores["duration"], [2., 0., 0.])
+
+    def test_mismatched_path_queries_cannot_be_compared(self):
+        panel = pd.DataFrame(dict(game_id=["a"] * 3, checkpoint=["q1_open"] * 3,
+                                  engine=["v3", "team", "selected"], paths=[250] * 3, seq=[1, 1, 2]))
+        with self.assertRaisesRegex(ValueError, "Unpaired"):
+            path_summary(panel)
+
+    def test_disjoint_path_batches_preserve_game_pairing(self):
+        # Panel means coincide, even though both games have simulation noise.
+        comparison = batch_comparison([[1., 3.], [0., 4.], [2., 2.]])
+        self.assertEqual(comparison["by_batch"], [2., 2., 2.])
+        self.assertAlmostEqual(comparison["single_batch_mc_se"], np.sqrt(2) / 2)
+        self.assertEqual(comparison["average"], [2., 1., 3.])
+        with self.assertRaises(ValueError):
+            batch_comparison([[1., 3.]])
+
     def test_only_earlier_games_update_matchup(self):
         def game(number, points):
             return [dict(game_id=str(number), game_date=pd.Timestamp(2020, 1, number),

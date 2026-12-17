@@ -1,17 +1,18 @@
 # Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对及交接更新：**2026-12-15（阵容预测实验完成本地事件导出，按用户要求暂停）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期为 **2026-11-21，America/New_York**。最近更新于 **2026-12-16（完成球队与阵容特征筛选及历史评估）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
 每次读取本文件开始或恢复项目工作时，必须检查 [docs/handoffs/](docs/handoffs/) 的文件清单，并阅读与当前任务相关的最新交接文档。不能只依赖之前会话的记忆或本文件中的摘要。
 
-当前交接入口（更新于 2026-12-15；路径相对于仓库根目录）：
+当前交接入口（更新于 2026-12-16，路径相对于仓库根目录）
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
-| 最新暂停位置：球队与球员变化 | [阵容实验与 AWS 核查](docs/handoffs/2026-12-15-roster-aware-forecast.md) | `feature/roster-aware-forecast` 本地导出 11,440 场赛程、3,993,292 行事件。未重建阵容或训练模型。未新开集群、上传 S3 或修改安全组。用户要求今天到此为止。下次从导出核验开始，v3 仍是最近完成的实验。 |
-| 最新任务：回合特征 ETL 和筛选 | [v3 交接](docs/handoffs/2026-12-15-context-knn-study.md#emr-possession-feature-etl-and-selection) · [特征逐项比较与历史权重](docs/report/possession-features-v3/README.md) | `feature/possession-feature-selection` 独立分支。EMR 构建并读回核对 947,534 个回合起点。本地在抢断标记和末分钟罚球规则之上筛选 12 类、33 个候选，仅新增 `after_timeout`。2018–19 留出 137,651 个起点，Brier 降 0.000172。80 场整场分布误差差值区间跨零。仅供研究，未接入界面。 |
+| 最新实验：球队更新与场上阵容 | [v4 交接](docs/handoffs/2026-12-16-roster-feature-evaluation.md) · [结果与特征图](docs/report/roster-forecast-v4/README.md) | `feature/roster-aware-forecast` 本地完成。比较 7 种球队更新和 15 项特征，锁定 `update` 加 5 项。2011–12 留出 258 场、2022 年 10–12 月迁移检查 240 场，下一回合 Brier 分别降 0.001118、0.000912。各 80 场的整场预测优先复核只更新球队的方案。未接入界面，未动 AWS。 |
+| v4 数据来源与历史 AWS 核查 | [12 月 15 日阵容导出](docs/handoffs/2026-12-15-roster-aware-forecast.md) | 本地导出 11,440 场赛程、3,993,292 行事件。暂停与待办已由 12 月 16 日交接替代。云端状态只代表核查当日。 |
+| v3 回合特征 ETL 和筛选 | [v3 交接](docs/handoffs/2026-12-15-context-knn-study.md#emr-possession-feature-etl-and-selection) · [特征逐项比较与历史权重](docs/report/possession-features-v3/README.md) | `feature/possession-feature-selection` 独立分支。EMR 构建并读回核对 947,534 个回合起点。本地在抢断标记和末分钟罚球规则之上筛选 12 类、33 个候选，仅新增 `after_timeout`。2018–19 留出 137,651 个起点，Brier 降 0.000172。80 场整场分布误差差值区间跨零。仅供研究，未接入界面。 |
 | 可选本地引擎 v2 | [Context KNN、按日期验证与本地服务](docs/handoffs/2026-12-15-context-knn-study.md#earlier-v2-decision-after-the-holdout) | `feature/context-knn-study` 独立分支。191 场验证后冻结 K=7、主客场、进攻队与对手防守。[148 场留出结果](docs/report/context-knn-v2/README.md)共 888,000 路径，平均 CRPS 7.408，条件基准 7.583，标准化 KNN 7.412。不得用留出集二次调参。[末分钟罚球与抢断标记](docs/report/context-knn-v2/README.md#follow-up-on-turnovers-and-transition-opportunities)在 v2 单独探索，随后在 v3 合并评估。 |
 | 作品集与演示入口 | [Portfolio closeout](docs/handoffs/2026-12-14-portfolio-closeout.md) | 已更新[系统架构](docs/architecture.md)、[仓库指南](scripts/warehouse/README.md)、视频时长与入口。两视图现称 Trader Console 和 Intelligence Hub，取代下文旧界面名称；旧截图、运行记录与脚本路径保留。新增模型实验独立分支。 |
 | 全部验证运行与最终结果 | [逐跑交接总账](docs/handoffs/2026-12-07-validation-run-ledger.md) | 12 次提交，10 次完成、2 次取消。标准化 K=3、1.2 倍在第六场总分 MAE 改善 0.550 分；后续 K=10 已完成，K=20 已取消。此前三份主题交接保留。 |
@@ -45,7 +46,7 @@
 
 **特征与云端预算（2026-12-15）：** 用户提供的 AWS@Emory 集群已在完成核验、确认无其他任务后终止，S3 成果保留。[本次运行记录](docs/handoffs/2026-12-15-context-knn-study.md#cloud-run-and-local-handoff)取代先前只读核查状态。预算可超过原先的 $15，未指定新上限，未核算实际费用。学校指南需独立登录，未更改入站规则。
 
-**时间与阵容（2026-12-15）：** v3 达拉斯回放使用 2019–20 赛季至 2022 年底的冻结历史。按训练截止日降权无法识别交易、伤病或轮换。赛季内滚动指标已构建但均未通过筛选。后续应分开检验联盟与球队历史窗口，只用预测时已知的球员信息。保留 2018–19 和此前 2023 年 3–4 月评估窗口，不再用于选特征或调整权重。
+**时间与阵容（2026-12-16）**　v3 达拉斯回放仍使用截至 2022 年底的冻结历史。v4 研究保留联盟历史，根据本赛季更早完赛且通过审核的比赛更新进攻和防守。入选的五项为 `clock_detail`、`quarter`、`previous_duration`、`late_pressure`、`leader_on`。仅第一个模拟回合可使用当时已知的场上球员，缺失时保持中性。不得通过后续换人反推当时阵容。2011–12 与 2022 年 10–12 月结果已查看，不再用于选特征或调参。2018–19、2023 年 3–4 月既有评估窗口和达拉斯演示场次仍保留隔离。新增比较先确定新的评估样本。
 
 **当前阶段（2026-12-03 EMR 单场实测）：** Spark 已从 S3 既有回合仓库读取并准备 4,732,898 条合格赛前回合，不设 100,000 随机上限，且未预计算每回合预测。每侧 10,000 条完整剩余比赛路径从开场起点计算约 107 秒，不能满足比赛节奏；500/侧与 250/侧的热计算分别约 5.35 与 3.08 秒，但小样本抽样误差更大。已验证本地 S3 桥接双分布响应、本地 Streamlit 两页及真实 EMR 分布图。**用户要求暂停整场 1× 验收以亲自试页面；停于 52/59，178/222 门槛尚未验收。** 旧 EMR 集群现已终止，原 500/侧服务停止；S3 模型与脚本和本地 223 回合重建在终止后核验通过。见[12 月 3 日 EMR 实测交接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md)与[重启手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)。
 

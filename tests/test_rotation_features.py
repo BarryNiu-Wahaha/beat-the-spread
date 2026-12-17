@@ -19,6 +19,15 @@ def start(number, period=1):
 
 
 class TestRotation(unittest.TestCase):
+    def test_tied_shot_leaders_and_missing_lineups(self):
+        profile = dict(shot={1: .4, 2: .4, 3: .2}, minutes={}, top=.4)
+        self.assertEqual(five_features((2, 3, 4, 5, 6), profile)[2], 1.)
+        self.assertEqual(five_features((3, 4, 5, 6, 7), profile)[2], 0.)
+        self.assertTrue(np.isnan(five_features((), profile)[2]))
+        self.assertTrue(np.isnan(five_features((1, 3, 4, 5, 6), profile)[1]))
+        with self.assertRaises(ValueError):
+            five_features((1, 2, 3, 4, 4), profile)
+
     def test_only_known_players_at_the_boundary(self):
         plays = [event(i, i) for i in range(1, 6)]
         plays.append(event(6, 1, 8, 6))

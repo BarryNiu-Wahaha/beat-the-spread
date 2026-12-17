@@ -45,6 +45,9 @@ Model preparation and complete-game path simulation using the existing S3 posses
 - [feature_model.py](simulation/feature_model.py) simulates the selected research model. [feature_artifact.py](simulation/feature_artifact.py) exports its replay pool and [audit_feature_history.py](simulation/audit_feature_history.py) measures historical weights and changes in who took shots. The v3 files are separate from the v2 launcher.
 - [roster_history.py](simulation/roster_history.py) updates team profiles before each game. [select_roster_features.py](simulation/select_roster_features.py) chooses features and [evaluate_roster.py](simulation/evaluate_roster.py) tests the [frozen sampler](simulation/roster_model.py) against v3 and the team update alone. See the [v4 results](../docs/report/roster-forecast-v4/README.md) and [reproduction steps](../docs/handoffs/2026-12-16-roster-feature-evaluation.md#reproduce-locally).
 
+- [prepare_calibration.py](warehouse/prepare_calibration.py) builds chronological inputs. [calibration_replay.py](simulation/calibration_replay.py) creates paired final scores. [calibrate_forecasts.py](simulation/calibrate_forecasts.py) separates selection from testing. [verify_calibration.py](simulation/verify_calibration.py) checks the V5 results against the warehouse and a second scoring calculation. See the [study](../docs/report/calibration-v5/README.md) and [commands](../docs/handoffs/2026-12-17-calibration-results-and-trader-replay.md).
+- [blind_cases.py](simulation/blind_cases.py) builds anonymous prompts from first-half evidence, verifies the stored paths offline and scores a cohort only after every decision is recorded.
+
 ## `game_monitor/`
 
 Start with the [Trader Console setup guide](../docs/game-desk-demo.md) for the React build, private AWS prerequisites, monitor startup and API. The [December pilot](../docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) and [React run record](../docs/handoffs/2026-12-03-game-desk-react-ui.md) document prior sessions.
@@ -57,6 +60,8 @@ Start with the [Trader Console setup guide](../docs/game-desk-demo.md) for the R
 - `run_emr_monitor.py`: on an existing EMR cluster, verify the saved model and auto-termination policy, upload this checkout's service and engine to an immutable source-hash S3 prefix, submit one service Step, and verify a real 500+500 forecast. It scans all active Step pages to avoid duplicates. `--check-existing` reuses the saved Step/Bridge without another submission; `--launch-dashboard` starts Streamlit after the smoke check.
 - `forecast_request.py`: shared request construction for the Streamlit and React frontends.
 - `web_api.py`: localhost API and static server for the React Trader Console and Intelligence Hub views.
+- [calibration_forecast.py](game_monitor/calibration_forecast.py) runs the [four-checkpoint replay](../docs/game-desk-demo.md#v5-checkpoint-replay) with a frozen path calibration map. It bypasses the EMR bridge.
+- [blind_replay.py](game_monitor/blind_replay.py) serves the [decision exercise](../docs/game-desk-demo.md#blind-replay) separately. Default practice uses fictional examples. An explicit cohort folder enables the private [decision log](game_monitor/blind_decisions.py).
 
 ### Earlier Streamlit interface
 

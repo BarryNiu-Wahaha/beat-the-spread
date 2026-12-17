@@ -1,16 +1,18 @@
 # Project Goals & Repository Guidelines
 
-目标整理日期为 **2026-11-21，America/New_York**。最近更新于 **2026-12-16（完成球队与阵容特征筛选及历史评估）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期为 **2026-11-21，America/New_York**。最近更新于 **2026-12-17（V5 留出评估完成，真人盲测待收集）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
 每次读取本文件开始或恢复项目工作时，必须检查 [docs/handoffs/](docs/handoffs/) 的文件清单，并阅读与当前任务相关的最新交接文档。不能只依赖之前会话的记忆或本文件中的摘要。
 
-当前交接入口（更新于 2026-12-16，路径相对于仓库根目录）
+当前交接入口（更新于 2026-12-17，路径相对于仓库根目录）
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
-| 最新实验：球队更新与场上阵容 | [v4 交接](docs/handoffs/2026-12-16-roster-feature-evaluation.md) · [结果与特征图](docs/report/roster-forecast-v4/README.md) | `feature/roster-aware-forecast` 本地完成。比较 7 种球队更新和 15 项特征，锁定 `update` 加 5 项。2011–12 留出 258 场、2022 年 10–12 月迁移检查 240 场，下一回合 Brier 分别降 0.001118、0.000912。各 80 场的整场预测优先复核只更新球队的方案。未接入界面，未动 AWS。 |
+| V5 当前进度 | [12 月 17 日交接](docs/handoffs/2026-12-17-calibration-results-and-trader-replay.md) · [分布预测与覆盖率图](docs/report/calibration-v5/README.md) | `feature/calibration-blind-replay` 本地完成 297 场、1,188 个时点的留出评估。分差和总分平均 CRPS 从 6.207 降至 6.132，80% 总分区间覆盖率从 72.4% 升至 79.8%。胜负概率和自动节奏调整均未见明确改善。已核验 3 场试测及 37 场正式盲测的基准路径，真人决策分别为 0 和 0。 |
+| V5 校准与盲测起点 | [12 月 16 日交接](docs/handoffs/2026-12-16-calibration-and-blind-replay.md) · [冻结参数](data/metadata/calibration_v5_lock.json) | 304 场拟合、299 场验证。提交 `76a168d` 冻结按时点校准分差和总分的方法。12 月 17 日交接取代此前的暂停状态和待办，保留冻结时的证据。 |
+| V4 球队更新与场上阵容 | [v4 交接](docs/handoffs/2026-12-16-roster-feature-evaluation.md) · [结果与特征图](docs/report/roster-forecast-v4/README.md) | `feature/roster-aware-forecast` 本地完成。比较 7 种球队更新和 15 项特征，锁定 `update` 加 5 项。2011–12 留出 258 场、2022 年 10–12 月迁移检查 240 场，下一回合 Brier 分别降 0.001118、0.000912。各 80 场的整场预测优先复核只更新球队的方案。未接入界面，未动 AWS。 |
 | v4 数据来源与历史 AWS 核查 | [12 月 15 日阵容导出](docs/handoffs/2026-12-15-roster-aware-forecast.md) | 本地导出 11,440 场赛程、3,993,292 行事件。暂停与待办已由 12 月 16 日交接替代。云端状态只代表核查当日。 |
 | v3 回合特征 ETL 和筛选 | [v3 交接](docs/handoffs/2026-12-15-context-knn-study.md#emr-possession-feature-etl-and-selection) · [特征逐项比较与历史权重](docs/report/possession-features-v3/README.md) | `feature/possession-feature-selection` 独立分支。EMR 构建并读回核对 947,534 个回合起点。本地在抢断标记和末分钟罚球规则之上筛选 12 类、33 个候选，仅新增 `after_timeout`。2018–19 留出 137,651 个起点，Brier 降 0.000172。80 场整场分布误差差值区间跨零。仅供研究，未接入界面。 |
 | 可选本地引擎 v2 | [Context KNN、按日期验证与本地服务](docs/handoffs/2026-12-15-context-knn-study.md#earlier-v2-decision-after-the-holdout) | `feature/context-knn-study` 独立分支。191 场验证后冻结 K=7、主客场、进攻队与对手防守。[148 场留出结果](docs/report/context-knn-v2/README.md)共 888,000 路径，平均 CRPS 7.408，条件基准 7.583，标准化 KNN 7.412。不得用留出集二次调参。[末分钟罚球与抢断标记](docs/report/context-knn-v2/README.md#follow-up-on-turnovers-and-transition-opportunities)在 v2 单独探索，随后在 v3 合并评估。 |
@@ -42,7 +44,9 @@
 - 开始报告进度或执行任务前，核对交接引用的实际代码、测试与日志；交接文档不是实施完成或云端验证的证明。
 - 后续新增、更新或重命名交接文档时，同步维护本表、日期和相关链接，并注明旧文档是否被替代。交接统一放在 `docs/handoffs/`，不重新建立 `documents/` 或另一个 `agent.md`。
 
-**当前 UI（2026-12-15）：** React + Python API 两视图已在 `main` 的 `3f82a62` 更名为 **Trader Console**（比赛监控与场景模拟）与 **Intelligence Hub**（证据检索与 RAG）。原录屏、截图、目录和旧交接保留历史名称。旧三页表仅作设计历史。默认条件模型和实验分支可选的本地 Context KNN 使用同一回合模拟循环；后者通过 [本地启动指南](docs/game-desk-demo.md#local-context-knn) 启用。旧 EMR 集群、Step、Bridge 和“仍在运行”均为历史记录，使用前须重新核对。
+**当前 UI（2026-12-17）**　React + Python API 两视图已在 `main` 的 `3f82a62` 更名为 **Trader Console**（比赛监控与场景模拟）与 **Intelligence Hub**（证据检索与 RAG）。早期截图和交接保留原称呼。默认 EMR 条件模型与[本地 Context KNN](docs/game-desk-demo.md#local-context-knn) 继续使用原回放流程。本分支新增[四时点校准回放](docs/game-desk-demo.md#v5-checkpoint-replay)，场景跨时点需重新提交。旧 EMR 集群和 Step 状态均属历史记录。
+
+**盲测与时间隔离（2026-12-17）**　2005–06 赛季截至 3 月 31 日的 V5 测试已查看，禁止回调参数。4 月两组比赛独立保留，球队历史冻结到 3 月底。[练习](docs/game-desk-demo.md#blind-replay)只用虚构数据。[真实判断](docs/handoffs/2026-12-17-calibration-results-and-trader-replay.md#record-real-decisions)只能通过独立盲测服务逐条记录，缺失不能算作保留基准。某组全部锁定前，不查看该组赛果或运行评分。自动节奏规则单列。不要提交原始事件、私有场次映射、路径和判断日志。
 
 **特征与云端预算（2026-12-15）：** 用户提供的 AWS@Emory 集群已在完成核验、确认无其他任务后终止，S3 成果保留。[本次运行记录](docs/handoffs/2026-12-15-context-knn-study.md#cloud-run-and-local-handoff)取代先前只读核查状态。预算可超过原先的 $15，未指定新上限，未核算实际费用。学校指南需独立登录，未更改入站规则。
 

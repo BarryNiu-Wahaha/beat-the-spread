@@ -4,7 +4,7 @@
 
 **My role · Barry Niu, data engineering** — I built a PySpark pipeline on Amazon EMR that turned **12.47 million regular-season events into 4.82 million audited possessions** in an S3 Parquet warehouse. I also built the conditional simulation service and connected it to a React replay through a Python API.
 
-[System architecture](docs/architecture.md) · [Spark job](scripts/warehouse/run_emr_regular_season_warehouse.py) · [Warehouse schema & quality checks](scripts/warehouse/README.md) · [See the replay](#what-if-dallas-takes-more-threes)
+[System architecture](docs/architecture.md) · [Spark job](scripts/warehouse/run_emr_regular_season_warehouse.py) · [Warehouse checks](scripts/warehouse/README.md) · [See the replay](#what-if-dallas-takes-more-threes) · [Try a trader decision without AWS](docs/game-desk-demo.md#blind-replay)
 
 ## [▶ Watch the 3-minute demo](https://youtu.be/AG9GakbZD-4)
 
@@ -82,7 +82,13 @@ The [feature selection study](docs/report/possession-features-v3/README.md) buil
 
 In a [follow-up study](docs/report/roster-forecast-v4/README.md), we reconstructed on-court players from events known at each possession start and updated team profiles using completed games. Refreshing offense and defense lowered the average distribution error for final margin and total by **3.3% on 80 games from 2011–12** versus frozen profiles. A second 80-game check in late 2022 showed a 2.0% decrease. [Five more features](docs/report/roster-forecast-v4/feature-effects.png) helped forecast the next possession as a group. Their additional value for the final score remains uncertain. Both feature studies are offline experiments.
 
-The [Python API](scripts/game_monitor/web_api.py#L100-L137) checks replies against the requested state so a late forecast cannot replace a newer one. The [React view](web/game-desk/src/App.jsx) shows both distributions and the achieved rates. The [EMR pilot](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) used 4,732,898 eligible pregame possessions. The [browser demonstration](docs/handoffs/2026-12-03-game-desk-react-ui.md) displayed 500 paths per side. Full-game latency at replay speed and probability calibration remain open.
+The [Python API](scripts/game_monitor/web_api.py#L135-L148) checks replies against the requested state so a late forecast cannot replace a newer one. The [React view](web/game-desk/src/App.jsx) shows both distributions and the achieved rates. The [EMR pilot](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md) used 4,732,898 eligible pregame possessions. The [browser demonstration](docs/handoffs/2026-12-03-game-desk-react-ui.md) displayed 500 paths per side. Full-game latency at replay speed remains open.
+
+### How reliable is the range a trader sees?
+
+On 297 held-out games from 2005–06, the updated team model’s 80% interval for final total covered **72.4%** of observed results. [Calibrating the same simulated paths](docs/report/calibration-v5/README.md) raised coverage to **79.8%** by widening the interval. Home win probabilities showed no clear improvement. The [optional replay](docs/report/calibration-v5/trader-console.png) lets a reviewer switch between raw and calibrated forecasts at the four evaluated checkpoints.
+
+An automatic pace rule showed no clear benefit. To measure human judgment separately, the [blind replay](docs/game-desk-demo.md#blind-replay) records the trader’s decision before revealing results. Real decisions are pending. Anyone can [try the workflow with fictional games](docs/report/calibration-v5/practice.png).
 
 ## Explore further
 

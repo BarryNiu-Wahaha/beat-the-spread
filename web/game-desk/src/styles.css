@@ -132,6 +132,27 @@ input[type="range"] { width: 100%; height: 17px; margin: 4px 0 0; accent-color: 
 .modal-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 30px; background: #060a11cc; backdrop-filter: blur(8px); }
 .document-modal { display: flex; flex-direction: column; width: min(780px, 100%); max-height: 85vh; padding: 18px; border: 1px solid #53667d; border-radius: 16px; background: #172333; box-shadow: 0 20px 80px #0008; }
 .document-modal pre { overflow: auto; color: #dce7f2; font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
+.checkpoint-buttons button, .calibration-switch button {
+  font-size: 11px; font-weight: 650; white-space: nowrap;
+}
+.checkpoint-buttons button { min-width: 35px; }
+.checkpoint-buttons button[aria-pressed="true"] { background: #f2ad45; border-color: #f2ad45; color: #111b28; }
+.checkpoint-buttons button[aria-pressed="true"]:hover { background: #ffc36c; }
+.calibration-switch { display: flex; padding: 3px; background: #0d1722; border: 1px solid #314358; border-radius: 9px; }
+.calibration-switch button { padding: 6px 11px; background: transparent; color: #adbed0; border: 0; border-radius: 6px; }
+.calibration-switch button[aria-pressed="true"] { background: #2b4962; color: #d0edff; }
+.forecast-range, .calibration-note { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px; font-size: 11px; color: #a8bfd5; }
+.forecast-range { margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.forecast-range b { color: #f0f5fb; }
+.chart-scale { text-align: center; font-size: 10px; color: #98aec4; padding-bottom: 3px; }
+.weight-guide { color: #adc0d5; font-size: 12px; line-height: 1.45; border-left: 2px solid #577793; padding-left: 12px; margin: auto 0; }
+.weight-guide strong { color: #e1ecf8; }
+.weight-guide p { margin: 5px 0 0; }
+.checkpoint-view .forecast { gap: 9px; }
+.checkpoint-view .forecast-footer { flex-wrap: wrap; }
+@media (min-width: 1051px) and (max-height: 745px) {
+  .weight-guide { display: none; }
+}
 @media (max-width: 1050px), (max-height: 650px) {
   html, body, #root { height: auto; min-height: 100%; overflow: auto; }
   .app-shell { height: auto; min-height: 100dvh; }
@@ -143,6 +164,13 @@ input[type="range"] { width: 100%; height: 17px; margin: 4px 0 0; accent-color: 
   .research-view { min-height: 650px; }
 }
 @media (max-width: 690px) {
+  .checkpoint-view .field-grid { grid-template-columns: 1fr; }
+  .checkpoint-view .panel-heading { flex-wrap: wrap; }
+  .checkpoint-view .replay-tools { grid-template-columns: auto 1fr; gap: 8px; }
+  .checkpoint-view .replay-track { grid-column: 1; }
+  .checkpoint-view .replay-tools .muted { text-align: right; }
+  .checkpoint-buttons button { min-width: 32px; }
+  .checkpoint-view .forecast-footer { white-space: normal; }
   .topbar { gap: 7px; padding: 0 9px; }
   .brand small, .top-status { display: none; }
   .topbar nav button { padding: 8px; font-size: 10px; }

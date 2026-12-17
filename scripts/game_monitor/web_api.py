@@ -81,11 +81,17 @@ def public_hit(row):
 
 class GameDeskAPI:
     def __init__(self, cache, bridge, token="", send=post_forecast, receive=get_forecast, *,
-                 model_version=EMR_MODEL_VERSION, paths_per_side=500):
+                 model_version=EMR_MODEL_VERSION, paths_per_side=500, checkpoints=None):
         self.model_version = model_version
         self.paths_per_side = paths_per_side
-        self.game, self.replay = load_replay_snapshot(cache)
-        self.states = replay_states(self.game, self.replay)
+        self.checkpoint_mode = checkpoints is not None
+        if self.checkpoint_mode:
+            self.game, self.states = checkpoints
+            self.replay = [dict(period_no=s["period"], offense_team_id=s["offense_team_id"],
+                                start_type=s["start_type"]) for s in self.states]
+        else:
+            self.game, self.replay = load_replay_snapshot(cache)
+            self.states = replay_states(self.game, self.replay)
         self.bridge, self.token = bridge, token
         self.send, self.receive = send, receive
         self.requests = {}
@@ -98,7 +104,7 @@ class GameDeskAPI:
                               "offense_points", "duration_seconds")}
                             for row in self.replay],
                     model_version=self.model_version, paths_per_side=self.paths_per_side,
-                    service_connected=bool(self.bridge))
+                    service_connected=bool(self.bridge), checkpoint_mode=self.checkpoint_mode)
 
     def submit_forecast(self, payload):
         if not self.bridge:
@@ -110,6 +116,8 @@ class GameDeskAPI:
         if index < 0 or index >= len(self.replay):
             raise ValueError("state_index must be a confirmed possession")
         scenario = validated_scenario(payload.get("scenario"), self.game, index)
+        if self.checkpoint_mode and scenario and scenario["activation_index"] != index:
+            raise ValueError("Submit a new scenario at each checkpoint")
         request = build_forecast_request(self.game, self.states[index], scenario,
                                          self.model_version, self.replay)
         request_id = uuid4().hex
@@ -249,6 +257,8 @@ def main():
                         help="Opt in to local context KNN from a frozen Parquet warehouse")
     engine.add_argument("--context-model", type=Path,
                         help="Use a local context KNN model directory instead of the EMR bridge")
+    engine.add_argument("--calibration-study", type=Path,
+                        help="Use a prepared local V5 checkpoint replay and its development history")
     parser.add_argument("--aws-profile")
     args = parser.parse_args()
     if args.host not in ("127.0.0.1", "localhost", "::1"):
@@ -259,7 +269,13 @@ def main():
     if not (dist / "index.html").is_file():
         raise FileNotFoundError("Build the React app first: npm --prefix web/game-desk run build")
     local = None
-    if args.context_warehouse or args.context_model:
+    if args.calibration_study:
+        from scripts.game_monitor.calibration_forecast import LocalCalibrationService
+        local = LocalCalibrationService(args.calibration_study)
+        app = GameDeskAPI(None, "local-calibration", send=local.send, receive=local.receive,
+                          model_version=local.version, paths_per_side=local.paths,
+                          checkpoints=(local.game, local.states))
+    elif args.context_warehouse or args.context_model:
         from scripts.game_monitor.context_forecast import LocalContextService
         game, _ = load_replay_snapshot(args.cache)
         if args.context_model:

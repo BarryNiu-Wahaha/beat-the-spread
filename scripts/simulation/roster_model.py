@@ -55,9 +55,11 @@ class RosterModel:
         self.leader = -1
         return row, ess
 
-    def simulate(self, state, weights, team_id, seed, path_ids, active_possessions=None):
+    def simulate(self, state, weights, team_id, seed, path_ids, active_possessions=None, *,
+                 diagnostic_possessions=None):
         paths = []
         for i in path_ids:
             self.reset(state)
-            paths.extend(run_paths(self, state, weights, team_id, seed, [i], active_possessions))
+            paths.extend(run_paths(self, state, weights, team_id, seed, [i], active_possessions,
+                                   diagnostic_possessions))
         return paths

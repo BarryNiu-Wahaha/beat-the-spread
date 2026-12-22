@@ -44,7 +44,24 @@ The warehouse contained [4,820,532 retained possessions](handoffs/2026-11-29-ful
 2. **Reach the private cluster.** The [launcher](../scripts/game_monitor/run_emr_monitor.py) assigns a fresh S3 prefix to the service session. The local client writes `requests/latest.json`. The [EMR service](../scripts/game_monitor/emr_monitor_service.py#L142-L180) polls it and publishes completed or failed results to `responses/latest.json`. This lets the laptop reach private EMR workers without an inbound web endpoint.
 3. **Reuse history.** At startup the service collects the two teams’ specific pools plus general fallback groups and broadcasts them to Spark executors. This avoids a warehouse scan per adjustment. The filtered model must fit in driver and executor memory, a constraint to revisit before serving many games.
 4. **Compare paths.** The [conditional Monte Carlo baseline](../scripts/simulation/emr_simulation_engine.py) broadens a historical match when baseline weighted effective sample size falls below 30. The scenario changes relative weights for three-point attempts, two-point attempts, turnovers, pace and free throws. Each draw advances the simulated score and clock. Spark partitions independent paths, then the engine summarizes margins, totals, wins and spread coverage.
-5. **Reject stale results.** The [API](../scripts/game_monitor/web_api.py#L125-L137) checks request ID, state index, game ID and model version. A mismatch stays pending. The UI stops polling an obsolete request when the state changes. The latest-object design favors the current view and can supersede earlier requests. Concurrent traders would need isolated sessions or a queue with per-request results.
+5. **Reject stale results.** The [API](../scripts/game_monitor/web_api.py#L135-L148) checks request ID, state index, game ID and model version. A mismatch stays pending. The UI stops polling an obsolete request when the state changes. The latest-object design favors the current view and can supersede earlier requests. Concurrent traders would need isolated sessions or a queue with per-request results.
+
+## Optional local context KNN
+
+On the experiment branch, the [local forecast service](../scripts/game_monitor/context_forecast.py) uses the existing API and request coordinator. An explicit local option bypasses the S3 bridge. The same path simulator accepts a matchup-specific [context model](../scripts/simulation/context_knn.py) with a shared historical index and per-request weight caches. The original EMR route remains the default. The [model comparison](report/context-knn-v2/README.md) is an offline evaluation.
+
+The [exporter](../scripts/simulation/context_artifact.py) verifies the training fingerprint and stores eligible sampling rows in Parquet, plus cell definitions, profile ratios, feature choice and a pool checksum in a JSON manifest. It leaves source event IDs, game IDs, dates and outcomes from the evaluation period out of the package. Use trusted copies of both files together. The checksum detects accidental pool changes, and does not authenticate the manifest.
+
+## Calibration and blind decisions
+
+The [V5 study](report/calibration-v5/README.md) separates two questions. How often does the final score fall within the forecast range? Does a decision made before the outcome improve that forecast? Each question has its own local serving path.
+
+| Path | Inputs | Browser boundary | What persists |
+| --- | --- | --- | --- |
+| [Checkpoint replay](../scripts/game_monitor/calibration_forecast.py) | Prior-season history, pregame team factors, four confirmed starts and the frozen rank maps | The ordinary API exposes the four starts for navigation. The service recreates the original 500 paths per start and checks their digest. One response contains both raw and weighted distributions. | A private replay snapshot. Trader edits are exploratory and reset between starts. |
+| [Blind replay](../scripts/game_monitor/blind_replay.py) | [First-half evidence](../scripts/simulation/blind_cases.py) and the raw Q3 forecast. Team profiles stop before April. | A separate loopback server exposes only the current anonymous prompt and a one-use decision ticket. No game API, outcome lookup or research endpoint is available. | [SQLite](../scripts/game_monitor/blind_decisions.py) stores confirmed decisions in order. Practice uses a temporary database. |
+
+The blind evaluator checks completion, the decision chain, prompt fingerprints and regenerated baseline paths before reading final scores for that cohort. A participant with filesystem access could still inspect local files or rewrite the ledger. A multi-user study would need an independent custodian for outcomes, authenticated participants and durable append-only storage.
 
 ## Research and operational records
 
@@ -56,4 +73,4 @@ The [Trader Ops MySQL schema](../scripts/create_trader_ops_core_tables.sql) defi
 
 The [December EMR pilot](handoffs/2026-12-03-emr-online-monitor-live-pilot.md) recorded 106.8 seconds of computation for 10,000 paths per side at the opening state and 5.35 seconds for a warm 500-per-side request. The smaller budget trades precision for responsiveness. Neither time includes the full user experience. The [React pilot](handoffs/2026-12-03-game-desk-react-ui.md) displayed both distributions, but the full replay deadline target remains unverified. The service requires a running, billable cluster.
 
-Before a live rollout, the next engineering steps would be to handle event corrections and duplicate deliveries from a live feed, persist scenario versions, and instrument end-to-end latency and stale responses. Probability calibration and the value of human input require separate evaluation. The [KNN experiment](handoffs/2026-12-07-validation-run-ledger.md) used hindsight-assisted assumptions and ran separately from Trader Console.
+Before a live rollout, the next engineering steps would be to handle event corrections and duplicate deliveries from a live feed, persist scenario versions, and instrument end-to-end latency and stale responses. Calibration outside the four historical checkpoints and the value of real human input still need evaluation. The [earlier KNN experiment](handoffs/2026-12-07-validation-run-ledger.md) used hindsight-assisted assumptions and ran separately from Trader Console.

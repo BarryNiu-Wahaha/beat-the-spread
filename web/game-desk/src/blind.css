@@ -1,0 +1,78 @@
+.blind {
+  width: 100%; height: 100%; overflow: auto; color: #edf4fc; background: #0c131d;
+  font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.4;
+}
+.blind-wrap { width: min(1120px, 96%); margin: 0 auto; padding: 18px 0 24px; }
+.blind header, .blind-pick, .blind-actions, .blind-control, .blind-progress,
+.blind-team, .blind label, .blind-review > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.blind h1, .blind h2, .blind h3 { margin: 0; letter-spacing: -.025em; font-weight: 650; }
+.blind h1 { font-size: 26px; }
+.blind h2 { font-size: 20px; margin-bottom: 8px; }
+.blind p { margin: 7px 0 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.blind p, .blind-pick > span, .blind-progress span, .blind small { color: #a8bbce; font-size: 12px; }
+.blind-progress b { border-right: 1px solid #39516c; padding-right: 12px; }
+.blind .blind-kicker, .blind-clock small { color: #85b7e2; font-weight: 750; font-size: 11px; letter-spacing: .11em; text-transform: uppercase; }
+.blind-score, .blind-panel { border: 1px solid #2a3b50; background: #151f2d; border-radius: 15px; padding: 18px 21px; }
+.blind-score { display: grid; grid-template-columns: 1fr 90px 1fr 2.9fr; gap: 20px; align-items: center; margin: 14px 0; }
+.blind-team strong { font-size: 32px; line-height: 1.1; }
+.blind-team span { font-weight: 600; }
+.blind-team small { display: block; font-size: 11px; color: #75e0b8; }
+.blind-team.away { grid-column: 3; flex-direction: row-reverse; text-align: right; }
+.blind-clock { grid-column: 2; grid-row: 1; text-align: center; }
+.blind-clock small { color: #ffbc5a; display: block; }
+.blind-clock b { font-size: 22px; }
+.blind-reference { border-left: 1px solid #33445b; padding-left: 20px; display: grid; grid-template-columns: 1.6fr 1fr 1.1fr 1fr; gap: 8px; align-items: center; }
+.blind-reference strong { display: block; font-size: 18px; }
+.blind-reference small { display: block; }
+.blind-pick { justify-content: flex-start; margin-bottom: 12px; }
+.blind-tabs, .blind-control [role=group] { display: flex; gap: 4px; }
+.blind button {
+  border-radius: 7px; border: 1px solid #35475e; background: #1e2c3f; color: #bfd0e3;
+  font-size: 13px; font-weight: 600; min-height: 32px; min-width: 63px; padding: 5px 11px;
+}
+.blind button:focus-visible, .blind textarea:focus-visible { outline: 2px solid #ffc772; outline-offset: 2px; }
+.blind button[aria-pressed=true], .blind button:not(:disabled):hover { background: #284d6f; border-color: #638eb7; color: white; }
+.blind .blind-primary { color: #151d29; background: #ffb854; border-color: #ffb854; }
+.blind .blind-primary:enabled:hover { background: #ffcf8a; color: #101827; }
+.blind-columns { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+.blind table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.blind th, .blind td { text-align: right; border-bottom: 1px solid #2a3b50; padding: 14px 0; }
+.blind th:first-child { text-align: left; width: 35%; }
+.blind th { font-weight: 500; }
+.blind thead { font-size: 12px; color: #a8bbce; }
+.blind .blind-bar { display: block; height: 4px; width: 75%; margin: 4px 0 0 auto; border-radius: 2px; background: #314661; }
+.blind-bar i { display: block; border-radius: inherit; height: 100%; background: #6d9ec5; }
+.blind td:last-child .blind-bar i { background: #80e3c0; }
+.blind td:last-child { color: #87ebc8; }
+.blind table + p { margin-top: 14px; }
+.blind-control { margin: 7px 0; }
+.blind label { font-weight: 600; margin: 13px 0 5px; }
+.blind label small { font-weight: 400; }
+.blind textarea { width: 100%; resize: vertical; color: white; padding: 9px; border-radius: 7px; background: #0c1522; border: 1px solid #394962; }
+.blind textarea::placeholder { color: #91a5bb; }
+.blind-actions { margin-top: 10px; }
+.blind-actions button { min-height: 38px; flex: 1; }
+.blind-review { margin-top: 20px; }
+.blind-review > div { margin: 14px 0; }
+.blind-review b { color: #ffbc5a; }
+.blind [role=alert] { color: #ffac99; }
+@media (max-width: 960px) {
+  .blind-score { grid-template-columns: 1fr 90px 1fr; gap: 12px; }
+  .blind-reference { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #33445b; padding: 12px 0 0; }
+  .blind-panel { padding: 14px; }
+  .blind button { min-width: 50px; padding: 6px; }
+}
+@media (max-width: 760px) {
+  .blind-columns { grid-template-columns: 1fr; }
+  .blind-progress { flex-direction: column; gap: 3px; align-items: end; }
+  .blind-progress b { border: 0; padding: 0; }
+  .blind-score { padding: 14px; gap: 8px; grid-template-columns: 1fr 78px 1fr; }
+  .blind-team { gap: 5px; }
+  .blind-team strong { font-size: 25px; }
+  .blind-reference { grid-template-columns: repeat(3, 1fr); }
+  .blind-reference div:first-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .blind th:first-child { width: 32%; }
+  .blind button { min-height: 39px; }
+  .blind .blind-kicker, .blind p, .blind small, .blind-pick > span { font-size: 11px; }
+  .blind { font-size: 13px; }
+}

@@ -1,0 +1,198 @@
+[
+  {
+    "season": 22006,
+    "input_rows": 415930,
+    "duplicate_rows": 0,
+    "substitutions": 43102,
+    "team_games": 2460,
+    "shots_ok": 2177,
+    "minutes_ok": 2149,
+    "issues": {
+      "minutes_mismatch": 282,
+      "reappeared_without_sub": 9,
+      "unresolved_starters": 19,
+      "too_many_players": 1
+    },
+    "accepted_games": 359,
+    "starts": 66435,
+    "both_known": 46129,
+    "sides_known": 100457
+  },
+  {
+    "season": 22007,
+    "input_rows": 416180,
+    "duplicate_rows": 0,
+    "substitutions": 41647,
+    "team_games": 2460,
+    "shots_ok": 2182,
+    "minutes_ok": 2151,
+    "issues": {
+      "minutes_mismatch": 278,
+      "unresolved_starters": 14,
+      "too_many_players": 3,
+      "reappeared_without_sub": 13,
+      "invalid_substitution": 1
+    },
+    "accepted_games": 349,
+    "starts": 63996,
+    "both_known": 44152,
+    "sides_known": 96756
+  },
+  {
+    "season": 22008,
+    "input_rows": 409635,
+    "duplicate_rows": 0,
+    "substitutions": 40643,
+    "team_games": 2460,
+    "shots_ok": 2170,
+    "minutes_ok": 2135,
+    "issues": {
+      "minutes_mismatch": 290,
+      "too_many_players": 2,
+      "reappeared_without_sub": 15,
+      "unresolved_starters": 18
+    },
+    "accepted_games": 351,
+    "starts": 64637,
+    "both_known": 44120,
+    "sides_known": 96809
+  },
+  {
+    "season": 22009,
+    "input_rows": 420713,
+    "duplicate_rows": 0,
+    "substitutions": 42244,
+    "team_games": 2460,
+    "shots_ok": 2210,
+    "minutes_ok": 2181,
+    "issues": {
+      "minutes_mismatch": 250,
+      "unresolved_starters": 16,
+      "reappeared_without_sub": 10,
+      "too_many_players": 3
+    },
+    "accepted_games": 321,
+    "starts": 59934,
+    "both_known": 41826,
+    "sides_known": 90983
+  },
+  {
+    "season": 22010,
+    "input_rows": 423371,
+    "duplicate_rows": 0,
+    "substitutions": 44453,
+    "team_games": 2460,
+    "shots_ok": 2222,
+    "minutes_ok": 2186,
+    "issues": {
+      "reappeared_without_sub": 16,
+      "minutes_mismatch": 238,
+      "unresolved_starters": 17,
+      "too_many_players": 2,
+      "invalid_substitution": 1
+    },
+    "accepted_games": 303,
+    "starts": 56208,
+    "both_known": 38855,
+    "sides_known": 84895
+  },
+  {
+    "season": 22011,
+    "input_rows": 330741,
+    "duplicate_rows": 0,
+    "substitutions": 35041,
+    "team_games": 1980,
+    "shots_ok": 1742,
+    "minutes_ok": 1710,
+    "issues": {
+      "minutes_mismatch": 238,
+      "unresolved_starters": 22,
+      "reappeared_without_sub": 6,
+      "too_many_players": 3,
+      "invalid_substitution": 1
+    },
+    "accepted_games": 258,
+    "starts": 47681,
+    "both_known": 32980,
+    "sides_known": 71824
+  },
+  {
+    "season": 22019,
+    "input_rows": 395216,
+    "duplicate_rows": 50,
+    "substitutions": 47249,
+    "team_games": 2118,
+    "shots_ok": 1926,
+    "minutes_ok": 1862,
+    "issues": {
+      "minutes_mismatch": 192,
+      "unresolved_starters": 15,
+      "reappeared_without_sub": 45,
+      "too_many_players": 4
+    },
+    "accepted_games": 555,
+    "starts": 111940,
+    "both_known": 78368,
+    "sides_known": 170733
+  },
+  {
+    "season": 22020,
+    "input_rows": 395694,
+    "duplicate_rows": 67,
+    "substitutions": 45637,
+    "team_games": 2160,
+    "shots_ok": 1976,
+    "minutes_ok": 1905,
+    "issues": {
+      "minutes_mismatch": 184,
+      "unresolved_starters": 16,
+      "reappeared_without_sub": 49,
+      "too_many_players": 5,
+      "invalid_substitution": 1
+    },
+    "accepted_games": 584,
+    "starts": 116585,
+    "both_known": 81299,
+    "sides_known": 177032
+  },
+  {
+    "season": 22021,
+    "input_rows": 446170,
+    "duplicate_rows": 9,
+    "substitutions": 51902,
+    "team_games": 2460,
+    "shots_ok": 2226,
+    "minutes_ok": 2167,
+    "issues": {
+      "minutes_mismatch": 234,
+      "unresolved_starters": 13,
+      "reappeared_without_sub": 40,
+      "too_many_players": 4,
+      "invalid_substitution": 2
+    },
+    "accepted_games": 640,
+    "starts": 126252,
+    "both_known": 88402,
+    "sides_known": 192643
+  },
+  {
+    "season": 22022,
+    "input_rows": 339642,
+    "duplicate_rows": 8,
+    "substitutions": 39670,
+    "team_games": 1862,
+    "shots_ok": 1676,
+    "minutes_ok": 1616,
+    "issues": {
+      "minutes_mismatch": 186,
+      "unresolved_starters": 24,
+      "reappeared_without_sub": 32,
+      "too_many_players": 3,
+      "invalid_substitution": 1
+    },
+    "accepted_games": 435,
+    "starts": 86978,
+    "both_known": 61129,
+    "sides_known": 132806
+  }
+]

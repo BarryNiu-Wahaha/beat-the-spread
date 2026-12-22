@@ -80,9 +80,18 @@ def public_hit(row):
 
 
 class GameDeskAPI:
-    def __init__(self, cache, bridge, token="", send=post_forecast, receive=get_forecast):
-        self.game, self.replay = load_replay_snapshot(cache)
-        self.states = replay_states(self.game, self.replay)
+    def __init__(self, cache, bridge, token="", send=post_forecast, receive=get_forecast, *,
+                 model_version=EMR_MODEL_VERSION, paths_per_side=500, checkpoints=None):
+        self.model_version = model_version
+        self.paths_per_side = paths_per_side
+        self.checkpoint_mode = checkpoints is not None
+        if self.checkpoint_mode:
+            self.game, self.states = checkpoints
+            self.replay = [dict(period_no=s["period"], offense_team_id=s["offense_team_id"],
+                                start_type=s["start_type"]) for s in self.states]
+        else:
+            self.game, self.replay = load_replay_snapshot(cache)
+            self.states = replay_states(self.game, self.replay)
         self.bridge, self.token = bridge, token
         self.send, self.receive = send, receive
         self.requests = {}
@@ -94,8 +103,8 @@ class GameDeskAPI:
                              ("period_no", "offense_team_id", "start_type", "end_type",
                               "offense_points", "duration_seconds")}
                             for row in self.replay],
-                    model_version=EMR_MODEL_VERSION, paths_per_side=500,
-                    service_connected=bool(self.bridge))
+                    model_version=self.model_version, paths_per_side=self.paths_per_side,
+                    service_connected=bool(self.bridge), checkpoint_mode=self.checkpoint_mode)
 
     def submit_forecast(self, payload):
         if not self.bridge:
@@ -107,8 +116,10 @@ class GameDeskAPI:
         if index < 0 or index >= len(self.replay):
             raise ValueError("state_index must be a confirmed possession")
         scenario = validated_scenario(payload.get("scenario"), self.game, index)
+        if self.checkpoint_mode and scenario and scenario["activation_index"] != index:
+            raise ValueError("Submit a new scenario at each checkpoint")
         request = build_forecast_request(self.game, self.states[index], scenario,
-                                         EMR_MODEL_VERSION, self.replay)
+                                         self.model_version, self.replay)
         request_id = uuid4().hex
         acknowledgment = self.send(self.bridge, self.token,
                                    {**request, "request_id": request_id})
@@ -130,7 +141,7 @@ class GameDeskAPI:
         if (response.get("request_id") != request_id
                 or response.get("state_index") != owner["index"]
                 or response.get("game_id") != self.game["game_id"]
-                or response.get("model_version") != EMR_MODEL_VERSION):
+                or response.get("model_version") != self.model_version):
             return dict(status="pending", request_id=request_id,
                         state_index=owner["index"])
         return response
@@ -240,26 +251,51 @@ def main():
     parser.add_argument("--port", type=int, default=8600)
     parser.add_argument("--cache", type=Path, default=Path(".local/emr-monitor-replay"))
     parser.add_argument("--dist", type=Path, default=Path("web/game-desk/dist"))
-    parser.add_argument("--bridge")
+    engine = parser.add_mutually_exclusive_group()
+    engine.add_argument("--bridge")
+    engine.add_argument("--context-warehouse", type=Path,
+                        help="Opt in to local context KNN from a frozen Parquet warehouse")
+    engine.add_argument("--context-model", type=Path,
+                        help="Use a local context KNN model directory instead of the EMR bridge")
+    engine.add_argument("--calibration-study", type=Path,
+                        help="Use a prepared local V5 checkpoint replay and its development history")
     parser.add_argument("--aws-profile")
     args = parser.parse_args()
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         raise ValueError("The local API must bind to loopback only")
     if args.aws_profile:
         os.environ["AWS_PROFILE"] = args.aws_profile
-    bridge_path = args.cache / "bridge.txt"
-    bridge = args.bridge or os.environ.get("GAME_MONITOR_SERVICE_URL") or (
-        bridge_path.read_text(encoding="utf-8").strip() if bridge_path.exists() else "")
     dist = args.dist.resolve()
     if not (dist / "index.html").is_file():
         raise FileNotFoundError("Build the React app first: npm --prefix web/game-desk run build")
-    app = GameDeskAPI(args.cache, bridge, os.environ.get("GAME_MONITOR_API_TOKEN", ""))
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(app, dist))
-    print(f"Trader Console: http://{args.host}:{args.port}", flush=True)
+    local = None
+    if args.calibration_study:
+        from scripts.game_monitor.calibration_forecast import LocalCalibrationService
+        local = LocalCalibrationService(args.calibration_study)
+        app = GameDeskAPI(None, "local-calibration", send=local.send, receive=local.receive,
+                          model_version=local.version, paths_per_side=local.paths,
+                          checkpoints=(local.game, local.states))
+    elif args.context_warehouse or args.context_model:
+        from scripts.game_monitor.context_forecast import LocalContextService
+        game, _ = load_replay_snapshot(args.cache)
+        if args.context_model:
+            local = LocalContextService.from_artifact(game, args.context_model)
+        else:
+            local = LocalContextService.from_warehouse(game, args.context_warehouse)
+        app = GameDeskAPI(args.cache, "local-context", send=local.send, receive=local.receive,
+                          model_version=local.version, paths_per_side=local.paths)
+    else:
+        bridge_path = args.cache / "bridge.txt"
+        bridge = args.bridge or os.environ.get("GAME_MONITOR_SERVICE_URL") or (
+            bridge_path.read_text(encoding="utf-8").strip() if bridge_path.exists() else "")
+        app = GameDeskAPI(args.cache, bridge, os.environ.get("GAME_MONITOR_API_TOKEN", ""))
     try:
-        server.serve_forever()
+        with ThreadingHTTPServer((args.host, args.port), make_handler(app, dist)) as server:
+            print(f"Trader Console: http://{args.host}:{args.port} ({app.model_version})", flush=True)
+            server.serve_forever()
     finally:
-        server.server_close()
+        if local:
+            local.close()
 
 
 if __name__ == "__main__":

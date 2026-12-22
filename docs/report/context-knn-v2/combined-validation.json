@@ -1,0 +1,120 @@
+{
+  "split": "validation",
+  "training_sha256": "442acb214b632fd477440024675ee20516f1afa45bc7373340ac1a3b37807485",
+  "training_join": {
+    "input_events": 89219,
+    "exact_copies_removed": 21,
+    "start": {
+      "matched": 84592,
+      "team_fallback": 3303,
+      "steal_credit": 45653
+    },
+    "end": {
+      "matched": 87887,
+      "team_fallback": 4066,
+      "steal_credit": 47243
+    }
+  },
+  "validation_join": {
+    "input_events": 5115,
+    "exact_copies_removed": 0,
+    "start": {
+      "matched": 5098,
+      "team_fallback": 273,
+      "steal_credit": 2719
+    }
+  },
+  "turnover_split_only": {
+    "all_starts": {
+      "starts": 38058,
+      "games": 191,
+      "median_seconds": 14.0,
+      "mean_points": 1.1521362131483526,
+      "frozen_brier": 0.8839202260836857,
+      "candidate_brier": 0.8790993715355743,
+      "change": -0.0048208545481114645,
+      "descriptive_95pct": [
+        -0.0053181899819079,
+        -0.004340217034352601
+      ]
+    },
+    "other_starts": {
+      "starts": 32965,
+      "games": 191,
+      "median_seconds": 15.0,
+      "mean_points": 1.1435158501440923,
+      "frozen_brier": 0.8830278655678613,
+      "candidate_brier": 0.8830256575363492,
+      "change": -2.208031511838276e-06,
+      "descriptive_95pct": [
+        -7.301293941267387e-06,
+        2.2075363411279795e-06
+      ]
+    },
+    "turnovers": {
+      "starts": 5093,
+      "games": 191,
+      "median_seconds": 11.0,
+      "mean_points": 1.207932456312586,
+      "frozen_brier": 0.8897404735267745,
+      "candidate_brier": 0.853703460803433,
+      "change": -0.03603701272334146,
+      "descriptive_95pct": [
+        -0.03957084916543218,
+        -0.032504607048977945
+      ]
+    },
+    "steal": {
+      "starts": 2718,
+      "games": 191,
+      "median_seconds": 7.0,
+      "mean_points": 1.3314937454010303,
+      "frozen_brier": 0.8745958139369275,
+      "candidate_brier": 0.8429126767998482,
+      "change": -0.03168313713707944,
+      "descriptive_95pct": [
+        -0.036918607611560385,
+        -0.0263363625301917
+      ]
+    },
+    "no_steal_credit": {
+      "starts": 2375,
+      "games": 191,
+      "median_seconds": 15.0,
+      "mean_points": 1.0665263157894738,
+      "frozen_brier": 0.9061471907009744,
+      "candidate_brier": 0.8652019583959717,
+      "change": -0.040945232305002785,
+      "descriptive_95pct": [
+        -0.04549879089122287,
+        -0.03640008567520403
+      ]
+    }
+  },
+  "combined_all_starts": {
+    "starts": 38058,
+    "games": 191,
+    "median_seconds": 14.0,
+    "mean_points": 1.1521362131483526,
+    "frozen_brier": 0.8839202260836857,
+    "candidate_brier": 0.8790051408181506,
+    "change": -0.004915085265535174,
+    "descriptive_95pct": [
+      -0.005407844868486299,
+      -0.004437639456412089
+    ]
+  },
+  "combined_close_starts": {
+    "starts": 140,
+    "games": 43,
+    "median_seconds": 10.0,
+    "mean_points": 1.0214285714285714,
+    "frozen_brier": 0.8460555115256843,
+    "candidate_brier": 0.812142924910726,
+    "change": -0.033912586614958246,
+    "descriptive_95pct": [
+      -0.049048510877298404,
+      -0.018985130977666596
+    ]
+  }
+}

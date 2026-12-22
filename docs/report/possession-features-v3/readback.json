@@ -1,0 +1,118 @@
+{
+  "team_form": {
+    "rows": 23360,
+    "season_openers": 300,
+    "missing_per_feature": {
+      "off_rating_5": 300,
+      "def_rating_5": 300,
+      "pace_5": 300,
+      "three_share_5": 300,
+      "orb_share_5": 300,
+      "turnover_rate_5": 300,
+      "ft_rate_5": 300,
+      "off_rating_10": 300,
+      "def_rating_10": 300,
+      "pace_10": 300,
+      "three_share_10": 300,
+      "orb_share_10": 300,
+      "turnover_rate_10": 300,
+      "ft_rate_10": 300,
+      "off_rating_20": 300,
+      "def_rating_20": 300,
+      "pace_20": 300,
+      "three_share_20": 300,
+      "orb_share_20": 300,
+      "turnover_rate_20": 300,
+      "ft_rate_20": 300,
+      "off_rating_season": 300,
+      "def_rating_season": 300,
+      "pace_season": 300,
+      "three_share_season": 300,
+      "orb_share_season": 300,
+      "turnover_rate_season": 300,
+      "ft_rate_season": 300
+    }
+  },
+  "seasons": [
+    {
+      "season_id": 22013,
+      "games": 329,
+      "starts": 62052,
+      "bonus": 14949,
+      "timeout": 3640,
+      "steals": 5040
+    },
+    {
+      "season_id": 22014,
+      "games": 331,
+      "starts": 62425,
+      "bonus": 14650,
+      "timeout": 3702,
+      "steals": 5102
+    },
+    {
+      "season_id": 22015,
+      "games": 347,
+      "starts": 66662,
+      "bonus": 15759,
+      "timeout": 3923,
+      "steals": 5322
+    },
+    {
+      "season_id": 22016,
+      "games": 355,
+      "starts": 69009,
+      "bonus": 16342,
+      "timeout": 4055,
+      "steals": 5441
+    },
+    {
+      "season_id": 22017,
+      "games": 552,
+      "starts": 107889,
+      "bonus": 25134,
+      "timeout": 5824,
+      "steals": 8259
+    },
+    {
+      "season_id": 22018,
+      "games": 683,
+      "starts": 137742,
+      "bonus": 34887,
+      "timeout": 7231,
+      "steals": 10463
+    },
+    {
+      "season_id": 22019,
+      "games": 555,
+      "starts": 111940,
+      "bonus": 27269,
+      "timeout": 6045,
+      "steals": 8413
+    },
+    {
+      "season_id": 22020,
+      "games": 584,
+      "starts": 116585,
+      "bonus": 25432,
+      "timeout": 6239,
+      "steals": 8726
+    },
+    {
+      "season_id": 22021,
+      "games": 640,
+      "starts": 126252,
+      "bonus": 29469,
+      "timeout": 6835,
+      "steals": 9490
+    },
+    {
+      "season_id": 22022,
+      "games": 435,
+      "starts": 86978,
+      "bonus": 19843,
+      "timeout": 4624,
+      "steals": 6240
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "version": "calibration_v5",
+  "registered": "2026-12-16",
+  "base": "v4 update without the five extra features, fixed at 1f6a6d6. Use three previous seasons for the v3 league pool and update both team profiles using only earlier accepted games of the current season.",
+  "source": "Archived regular-20261129-mx2nzjyg Parquet, audited complete games only. Check one-to-one joins and technical points. Report incomplete or ambiguous games and unmatched checkpoints.",
+  "history": [
+    22000,
+    22001,
+    22002
+  ],
+  "fit": 22003,
+  "validation": 22004,
+  "test": 22005,
+  "blind_from": "2006-04-01",
+  "split": "Only schedule and audit counts inspected before registration. Fit and validate on separate seasons. Freeze the chosen map on fit and validation combined before opening the main test. Reserve all April 2006 games for a separate blinded exercise. No outcome from that month may update a team profile during the exercise. Do not use the v2, v3 or v4 evaluation windows.",
+  "seed": 20261216,
+  "paths": 500,
+  "bootstrap_draws": 5000,
+  "checkpoints": [
+    "q1_open",
+    "q2_mid",
+    "q3_open",
+    "q4_late"
+  ],
+  "queries": "Q1 and Q3 openers, first positive-clock Q2 <=360 and Q4 <=180. All methods share starts, path IDs, seed and audited games. Give each game equal weight. Resample paired game differences.",
+  "arms": {
+    "A": "team update",
+    "B": "A plus the calibration map",
+    "C": "A with an ex ante decision",
+    "D": "C plus the same frozen map"
+  },
+  "calibration": "Estimate the rank distribution of realized margin and total among paired paths. Split ties over their probability interval. Shrink bin frequencies toward uniform with 100 games per fit. Options use symmetric tails or signed bins, pooled across all checkpoints or fitted by checkpoint. Apply each marginal factor to the original pairs, average over ties, bound the joint weight, and normalize. Preserve legal final scores.",
+  "edges": [
+    0,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    0.9,
+    0.95,
+    1
+  ],
+  "prior_games": 100,
+  "weight_bounds": [
+    0.25,
+    4
+  ],
+  "candidates": [
+    "pooled_symmetric_both",
+    "pooled_signed_both",
+    "stage_symmetric_both",
+    "stage_signed_both",
+    "pooled_symmetric_total",
+    "pooled_signed_total",
+    "stage_symmetric_total",
+    "stage_signed_total"
+  ],
+  "selection": "Choose among nonidentity maps on validation only. Prefer those with lower mean of margin and total CRPS and smaller average absolute pooled coverage gap across both outcomes and 50/80/90 percent intervals than identity. Within that set minimize CRPS then name. If empty, report the lowest CRPS challenger and mark it ineligible for promotion. Keep the reference unchanged.",
+  "primary": "Locked B minus A game-average mean CRPS of final margin and total, on the entire eligible test before April 2006. Secondary metrics are margin and total MAE and CRPS, central coverage, interval width, home win Brier and clipped log loss. Report per checkpoint. A calibration improvement needs the average absolute coverage gap to fall. Report uncertainty, no automatic promotion.",
+  "proxy": "A separate automated diagnostic on the same test uses Q3 opening only. Compare the last ten home possessions of the first half with the ten before that. If mean duration fell by >=2 seconds increase pace weight to 1.2 for the next 10 home possessions. If it rose by >=2 seconds use 1/1.2. Otherwise retain baseline. Never call this human judgment.",
+  "blind": "One anonymized Q3 opener per eligible April game. Use a fixed through-March team snapshot, first-half prefix and baseline forecast. Record a home or away decision for ten team possessions or an explicit pass. Never fill missing decisions or use proxy as human. Pilot first three in chronological order, remaining games as separate study. Seal each cohort before evaluation. Do not reveal individual results during collection. Preserve stated reasons, timestamps, prompt IDs and model version. Compare D-B and C-A over all decided games including passes with paired uncertainty. Report changed cases separately for description only.",
+  "horizon": 10,
+  "blind_pilot": 3,
+  "controls": [
+    "3pt",
+    "2pt",
+    "turnover",
+    "ft",
+    "pace"
+  ],
+  "weight_choices": [
+    0.8,
+    1,
+    1.2
+  ]
+}

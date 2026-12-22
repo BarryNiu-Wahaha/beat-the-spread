@@ -2,13 +2,29 @@
 
 [Back to the walkthrough](../README.md) · [Recorded comparison](dashboard_previews/game-desk-replay.png) · [Prior browser run](handoffs/2026-12-03-game-desk-react-ui.md#verification-and-remaining-limits)
 
-**For reviewers**, the screenshot and [video](https://youtu.be/AG9GakbZD-4) show the workflow without cloud access. A clone contains the source and frontend lockfile. The replay cache, S3 warehouse and model are private.
+**For reviewers**, start with the [video](https://youtu.be/AG9GakbZD-4), the [calibration example](report/calibration-v5/trader-console.png) or the [fictional practice cases](#blind-replay). Practice runs from this branch without any private game files or accounts.
 
-**For maintainers**, these PowerShell instructions consolidate the December pilot and current entry points. They were not rerun during the portfolio closeout. No historical cluster ID or session address should be assumed active.
+**For maintainers**, the [December 17 checks](handoffs/2026-12-17-calibration-results-and-trader-replay.md) exercised local builds, practice, Context KNN and V5. The AWS instructions below reflect the earlier pilot. Check cluster and session status before using them.
+
+## Blind replay
+
+Try three fictional halftime decisions with Python 3.12, Node.js and npm. The [frontend lockfile](../web/game-desk/package-lock.json) requires Node `^20.19.0 || >=22.12.0`. From the repository root, install the locked frontend dependencies on first setup. Skip `ci` if the existing installation is ready. This practice server uses only the Python standard library.
+
+```powershell
+npm --prefix web/game-desk ci
+npm --prefix web/game-desk run build
+python -B -m scripts.game_monitor.blind_replay --practice
+```
+
+Open [the local exercise](http://127.0.0.1:8615/blind) and confirm **Practice**. For example, compare the away team’s last ten possessions with its previous ten. Try a 1.2× pace weight, enter a reason, review the change and lock it. You can also choose **Keep baseline**. Each decision lasts ten possessions by the chosen team. Once locked, a decision survives refresh. Ctrl+C stops the practice server and clears the temporary log.
+
+![Practice screen with first-half evidence, a fictional forecast and the five trader controls](report/calibration-v5/practice.png)
+
+The three examples and their forecasts are handcrafted. Practice demonstrates decision capture only. The [private exercise](handoffs/2026-12-17-calibration-results-and-trader-replay.md#record-real-decisions) uses an explicit cohort folder and preserves decisions across restarts. Keep that exercise separate from the full replay, which exposes later game states.
 
 ## 1. Prepare the local build
 
-From the repository root, use an activated Python environment with pip, Git, Node.js and npm. The [lockfile](../web/game-desk/package-lock.json) includes packages requiring Node `^20.19.0 || >=22.12.0`. The [Python requirements](../requirements.txt) are unpinned. The original workstation used a Conda environment named `msba`.
+For a model-backed replay, use an activated Python environment with pip, Git and the frontend setup above. The [Python requirements](../requirements.txt) are unpinned. The original workstation used a Conda environment named `msba`. Skip the frontend steps if already built.
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -17,6 +33,35 @@ npm --prefix web/game-desk run build
 ```
 
 The build produces `web/game-desk/dist`. The [Python server](../scripts/game_monitor/web_api.py) serves that directory and the API together. It also needs an accepted replay snapshot at startup. The build alone cannot supply game data.
+
+## Local context KNN
+
+This branch offers an offline forecasting option for the existing Trader Console. It needs a private warehouse copy for preparation. The original EMR workflow follows below. Choose one engine for a session.
+
+Use the Python environment described in the [experiment handoff](handoffs/2026-12-15-context-knn-study.md). Set `$Warehouse` to the local directory containing `dim_game`, `game_audit`, `fact_possession` and `dim_team` from the November 29 batch. Run the frontend build in step 1. These commands create a separate replay cache and model directory without changing the EMR session.
+
+```powershell
+$Warehouse = '.local/s3-backup/nba-sim/warehouse/regular-season/regular-20261129-mx2nzjyg'
+python scripts/game_monitor/prepare_game_monitor.py --source $Warehouse --replay-only --destination .local/context-replay
+python -m scripts.simulation.context_artifact --warehouse $Warehouse --output .local/context-v2-model
+python scripts/game_monitor/web_api.py --cache .local/context-replay --context-model .local/context-v2-model --port 8600
+```
+
+The exporter requires a new directory and checks the training fingerprint. Once prepared, run just the final command. Alternatively use `--context-warehouse $Warehouse` in place of `--context-model .local/context-v2-model` to rebuild the index in memory. Both options bypass the bridge environment variable and file. Confirm **LOCAL KNN** and `context_knn_v2` on the page. The same five controls and team-possession horizons apply. The model can also serve as-of dates after the cutoff, but it remains frozen at January 1, 2023. Intelligence Hub retains its separate data and provider requirements.
+
+In the local forecast panel, hover over the possession start to inspect the number of historical rows and how many groups match the previous event. These counts describe the current query. The **Achieved rates** denominator counts simulated possessions of the adjusted offense across paths. Event tags can overlap.
+
+## V5 checkpoint replay
+
+This optional local example needs the private `.local/calibration-study/dev/` history and `console.json` from the [V5 run](handoffs/2026-12-17-calibration-results-and-trader-replay.md#reproduce-the-run). The Python environment used NumPy, pandas and PyArrow. After the frontend build, run the following from the project root.
+
+```powershell
+python -B -m scripts.game_monitor.web_api --calibration-study .local/calibration-study --port 8616
+```
+
+Open [Trader Console](http://127.0.0.1:8616) and confirm **V5 · Research**. Choose **Q3** for Indiana at Orlando on November 2, 2005. Select Orlando, **Next 10 team possessions** and **Pace 1.25×**. Run the comparison. Switch between **Raw** and **Calibrated** to see how the same paths change the 80% intervals. The [screenshot and interpretation](report/calibration-v5/README.md#a-trader-decision-at-halftime) show the expected comparison.
+
+Only the four evaluated checkpoints are available. Moving to another checkpoint clears the active comparison and leaves the controls as a draft. The interval is the central 80% of the forecast distribution. Effective paths describe concentration of the final weights. The rates use completed possessions within the selected horizon and show the underlying count even when rates are weighted. This replay does not record decisions for scoring. Ctrl+C stops the server.
 
 ## 2. Connect an authorized EMR session
 

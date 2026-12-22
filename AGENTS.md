@@ -1,15 +1,23 @@
 # Project Goals & Repository Guidelines
 
-目标整理日期：**2026-11-21，America/New_York**；最近实施进度核对：**2026-12-07（五场调参、第六场测试及扩展验证归档）**；最近决定与交接更新：**2026-12-14（作品集整理与演示交接）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
+目标整理日期为 **2026-11-21，America/New_York**。最近更新于 **2026-12-17（V5 留出评估完成，真人盲测待收集）**。本文件是本项目的目标、agent 执行指引和进度记录，继续维护本文件，不另建 `agent.md`。
 
 ## 每次开始工作时：先读取最新交接
 
+V5 指标口径见[80% 预测区间与实际覆盖率](docs/handoffs/2026-12-17-calibration-results-and-trader-replay.md#reading-the-80-interval)。
+
 每次读取本文件开始或恢复项目工作时，必须检查 [docs/handoffs/](docs/handoffs/) 的文件清单，并阅读与当前任务相关的最新交接文档。不能只依赖之前会话的记忆或本文件中的摘要。
 
-当前交接入口（更新于 2026-12-14；路径相对于仓库根目录）：
+当前交接入口（更新于 2026-12-17，路径相对于仓库根目录）
 
 | 优先级 / 主题 | 当前文档 | 状态 |
 | --- | --- | --- |
+| V5 当前进度 | [12 月 17 日交接](docs/handoffs/2026-12-17-calibration-results-and-trader-replay.md) · [分布预测与覆盖率图](docs/report/calibration-v5/README.md) | `feature/calibration-blind-replay` 本地完成 297 场、1,188 个时点的留出评估。分差和总分平均 CRPS 从 6.207 降至 6.132，80% 总分区间覆盖率从 72.4% 升至 79.8%。胜负概率和自动节奏调整均未见明确改善。已核验 3 场试测及 37 场正式盲测的基准路径，真人决策分别为 0 和 0。 |
+| V5 校准与盲测起点 | [12 月 16 日交接](docs/handoffs/2026-12-16-calibration-and-blind-replay.md) · [冻结参数](data/metadata/calibration_v5_lock.json) | 304 场拟合、299 场验证。提交 `76a168d` 冻结按时点校准分差和总分的方法。12 月 17 日交接取代此前的暂停状态和待办，保留冻结时的证据。 |
+| V4 球队更新与场上阵容 | [v4 交接](docs/handoffs/2026-12-16-roster-feature-evaluation.md) · [结果与特征图](docs/report/roster-forecast-v4/README.md) | `feature/roster-aware-forecast` 本地完成。比较 7 种球队更新和 15 项特征，锁定 `update` 加 5 项。2011–12 留出 258 场、2022 年 10–12 月迁移检查 240 场，下一回合 Brier 分别降 0.001118、0.000912。各 80 场的整场预测优先复核只更新球队的方案。未接入界面，未动 AWS。 |
+| v4 数据来源与历史 AWS 核查 | [12 月 15 日阵容导出](docs/handoffs/2026-12-15-roster-aware-forecast.md) | 本地导出 11,440 场赛程、3,993,292 行事件。暂停与待办已由 12 月 16 日交接替代。云端状态只代表核查当日。 |
+| v3 回合特征 ETL 和筛选 | [v3 交接](docs/handoffs/2026-12-15-context-knn-study.md#emr-possession-feature-etl-and-selection) · [特征逐项比较与历史权重](docs/report/possession-features-v3/README.md) | `feature/possession-feature-selection` 独立分支。EMR 构建并读回核对 947,534 个回合起点。本地在抢断标记和末分钟罚球规则之上筛选 12 类、33 个候选，仅新增 `after_timeout`。2018–19 留出 137,651 个起点，Brier 降 0.000172。80 场整场分布误差差值区间跨零。仅供研究，未接入界面。 |
+| 可选本地引擎 v2 | [Context KNN、按日期验证与本地服务](docs/handoffs/2026-12-15-context-knn-study.md#earlier-v2-decision-after-the-holdout) | `feature/context-knn-study` 独立分支。191 场验证后冻结 K=7、主客场、进攻队与对手防守。[148 场留出结果](docs/report/context-knn-v2/README.md)共 888,000 路径，平均 CRPS 7.408，条件基准 7.583，标准化 KNN 7.412。不得用留出集二次调参。[末分钟罚球与抢断标记](docs/report/context-knn-v2/README.md#follow-up-on-turnovers-and-transition-opportunities)在 v2 单独探索，随后在 v3 合并评估。 |
 | 作品集与演示入口 | [Portfolio closeout](docs/handoffs/2026-12-14-portfolio-closeout.md) | 已更新[系统架构](docs/architecture.md)、[仓库指南](scripts/warehouse/README.md)、视频时长与入口。两视图现称 Trader Console 和 Intelligence Hub，取代下文旧界面名称；旧截图、运行记录与脚本路径保留。新增模型实验独立分支。 |
 | 全部验证运行与最终结果 | [逐跑交接总账](docs/handoffs/2026-12-07-validation-run-ledger.md) | 12 次提交，10 次完成、2 次取消。标准化 K=3、1.2 倍在第六场总分 MAE 改善 0.550 分；后续 K=10 已完成，K=20 已取消。此前三份主题交接保留。 |
 | KNN 比赛状态检索与五场验证 | [KNN 分支与五项联合调整结果](docs/handoffs/2026-12-07-knn-state-validation.md) | 用户批准独立 KNN 验证分支。近期权重下五项联合 1.5× 的分差／总分 MAE 为 9.609／21.890。联合 2.0× 已取消，集群保留。 |
@@ -38,7 +46,13 @@
 - 开始报告进度或执行任务前，核对交接引用的实际代码、测试与日志；交接文档不是实施完成或云端验证的证明。
 - 后续新增、更新或重命名交接文档时，同步维护本表、日期和相关链接，并注明旧文档是否被替代。交接统一放在 `docs/handoffs/`，不重新建立 `documents/` 或另一个 `agent.md`。
 
-**当前 UI 决定（2026-12-03）：** 用户将旧三页 Streamlit 方案改为 React + Python API 的两个主视图：**Game Desk** 合并比赛监控与场景模拟，**Research & Review** 保留 RAG。旧三页表保留为功能设计历史，不再作为当前导航要求。布局采用 Apple 风格的克制视觉和 Bloomberg 风格的信息密度，常见笔记本视口不需页面上下滚动。新集群 `j-03172153MM2UXTDHI6J4` 的监控 Step `s-0246754GDM2ZY5VCVHT` 已通过 500+500 路径烟雾测试；React 页面实测显示 500 条 baseline + 500 条 Trader 路径和分布图，Research 关键词检索返回五条真实证据。服务仍在运行，见[当前 UI 交接](docs/handoffs/2026-12-03-game-desk-react-ui.md)。旧集群 ID、Step 与 Bridge 只用于历史记录。
+**当前 UI（2026-12-17）**　React + Python API 两视图已在 `main` 的 `3f82a62` 更名为 **Trader Console**（比赛监控与场景模拟）与 **Intelligence Hub**（证据检索与 RAG）。早期截图和交接保留原称呼。默认 EMR 条件模型与[本地 Context KNN](docs/game-desk-demo.md#local-context-knn) 继续使用原回放流程。本分支新增[四时点校准回放](docs/game-desk-demo.md#v5-checkpoint-replay)，场景跨时点需重新提交。旧 EMR 集群和 Step 状态均属历史记录。
+
+**盲测与时间隔离（2026-12-17）**　2005–06 赛季截至 3 月 31 日的 V5 测试已查看，禁止回调参数。4 月两组比赛独立保留，球队历史冻结到 3 月底。[练习](docs/game-desk-demo.md#blind-replay)只用虚构数据。[真实判断](docs/handoffs/2026-12-17-calibration-results-and-trader-replay.md#record-real-decisions)只能通过独立盲测服务逐条记录，缺失不能算作保留基准。某组全部锁定前，不查看该组赛果或运行评分。自动节奏规则单列。不要提交原始事件、私有场次映射、路径和判断日志。
+
+**特征与云端预算（2026-12-15）：** 用户提供的 AWS@Emory 集群已在完成核验、确认无其他任务后终止，S3 成果保留。[本次运行记录](docs/handoffs/2026-12-15-context-knn-study.md#cloud-run-and-local-handoff)取代先前只读核查状态。预算可超过原先的 $15，未指定新上限，未核算实际费用。学校指南需独立登录，未更改入站规则。
+
+**时间与阵容（2026-12-16）**　v3 达拉斯回放仍使用截至 2022 年底的冻结历史。v4 研究保留联盟历史，根据本赛季更早完赛且通过审核的比赛更新进攻和防守。入选的五项为 `clock_detail`、`quarter`、`previous_duration`、`late_pressure`、`leader_on`。仅第一个模拟回合可使用当时已知的场上球员，缺失时保持中性。不得通过后续换人反推当时阵容。2011–12 与 2022 年 10–12 月结果已查看，不再用于选特征或调参。2018–19、2023 年 3–4 月既有评估窗口和达拉斯演示场次仍保留隔离。新增比较先确定新的评估样本。
 
 **当前阶段（2026-12-03 EMR 单场实测）：** Spark 已从 S3 既有回合仓库读取并准备 4,732,898 条合格赛前回合，不设 100,000 随机上限，且未预计算每回合预测。每侧 10,000 条完整剩余比赛路径从开场起点计算约 107 秒，不能满足比赛节奏；500/侧与 250/侧的热计算分别约 5.35 与 3.08 秒，但小样本抽样误差更大。已验证本地 S3 桥接双分布响应、本地 Streamlit 两页及真实 EMR 分布图。**用户要求暂停整场 1× 验收以亲自试页面；停于 52/59，178/222 门槛尚未验收。** 旧 EMR 集群现已终止，原 500/侧服务停止；S3 模型与脚本和本地 223 回合重建在终止后核验通过。见[12 月 3 日 EMR 实测交接](docs/handoffs/2026-12-03-emr-online-monitor-live-pilot.md)与[重启手册](docs/handoffs/2026-12-03-emr-monitor-restart-runbook.md)。
 
@@ -70,14 +84,14 @@
 ### Sources of truth
 
 - [课程 requirements](docs/requirements/The%20project%20requirement.txt)：课程约束与最终交付物。
-- **用户最新决定与本文件当前目标**：应用范围、三个页面、五项调整与推进顺序。
+- **用户最新决定与本文件当前目标**：应用范围、两个主视图、五项调整与推进顺序。实验分支的模型评估与正式演示分开记录。
 - [当前 Word proposal，2026-11-21](docs/proposal/DraftKings%20Project%20Proposal.docx)：按课程两页要求重写，包含业务目标、数据来源、架构、三个页面、验证和团队分工。
 - [2026-11-20 项目计划](docs/planning/What_If_Simulator_Project_Plan_2026-11-20.html)、[2026-11-19 计划](docs/planning/Next_Steps_2026-11-19.html)：保留作参考；其中独立 Model Validation 主页面、单一零分概率控制、KNN 等旧范围，以本文件的新目标为准。
-- Similar Game Finder / KNN 不再属于第一版任务；不要沿用旧计划自动实施相似比赛检索或以扩充新闻为第一优先级。
+- KNN 用于逐回合的历史状态检索，已获准在独立分支研究。整场相似比赛搜索（Similar Game Finder）仍不属于当前任务。
 
-## 2. 三个主页面
+## 2. 历史三页方案（现为两个主视图）
 
-三个页面属于同一个 Streamlit 应用，切换时保留选中的比赛、回放时点和场景。
+下表是早期 Streamlit 设计。现行 React 应用将前两项合并为 Trader Console，第三项更名为 Intelligence Hub。保存、撤销与审查记录等规划功能仍需核对代码，不能视作已上线。
 
 | 页面 | 用户的问题 | 核心内容与操作 |
 | --- | --- | --- |

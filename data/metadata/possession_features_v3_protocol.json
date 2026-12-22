@@ -1,0 +1,62 @@
+{
+  "version": "possession_features_v3",
+  "full_history": "All rates use only earlier dates from the same regular season. Context rows require a complete, audited game. The 2023-04-09 Dallas fixture is excluded from model fitting and scoring.",
+  "train_seasons": 3,
+  "validation": [
+    22016,
+    22017
+  ],
+  "test": 22018,
+  "deployment_pool": [
+    22019,
+    22020,
+    22021,
+    22022
+  ],
+  "deployment_cutoff": "2023-01-01",
+  "reference": "K=7, offense, defense, venue profiles and age bands from Context KNN. All arms use identical accepted games per fold. Base for selection also includes turnover credit and signed late-game FT odds fitted on prior games.",
+  "k": 7,
+  "features": [
+    "venue",
+    "offense",
+    "defense"
+  ],
+  "windows": [
+    5,
+    10,
+    20,
+    "season"
+  ],
+  "pregame": [
+    "off_rating",
+    "def_rating",
+    "pace",
+    "three_share",
+    "orb_share",
+    "turnover_rate",
+    "ft_rate",
+    "rest"
+  ],
+  "live": [
+    "recent_pace",
+    "team_fouls",
+    "bonus",
+    "after_timeout"
+  ],
+  "prior_mass": 2000,
+  "ratio_bounds": [
+    0.67,
+    1.5
+  ],
+  "joint_bounds": [
+    0.5,
+    2
+  ],
+  "selection": "Fit residual outcome profiles conditional on start cells using only the previous three seasons. Order each family by best single equal-game Brier, lexical ties. Admit at most one window per family in that order if marginal Brier falls in both validation seasons and the paired 95% game bootstrap upper bound is below zero. Intervals used in selection are descriptive.",
+  "validation_target": "25-class Brier for joint points and duration after clock censoring, averaged within game then across games, all positive-clock starts.",
+  "holdout": "Use only the locked feature set and the two references. Report all eligible 2018-19 starts and a deterministic sample of 80 games (first 80 by SHA256 of feature-v3:game_id) at the start of each regulation period. Primary one-step Brier, secondary mean marginal CRPS of final margin and total. No post-test tuning.",
+  "path_games": 80,
+  "paths": 250,
+  "seed": 20261215,
+  "bootstrap_draws": 5000
+}

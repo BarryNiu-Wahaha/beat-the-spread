@@ -2,7 +2,7 @@
 
 Dallas has the ball against San Antonio. Suppose a trader expects Dallas to take more threes. How much does that change its chance of winning by at least seven? My team built **Trader Console** so a trader can run the rest of the game twice from the same possession, once with the historical baseline and once with that assumption. **Intelligence Hub** retrieves source passages the trader can consult when deciding whether to make a change.
 
-**My role · Barry Niu, data engineering** — I built a PySpark pipeline on Amazon EMR that turned **12.47 million regular-season events into 4.82 million audited possessions** in an S3 Parquet warehouse. I also built the conditional simulation service and connected it to a React replay through a Python API.
+**Project overview.** A PySpark pipeline on Amazon EMR reconstructed **4.82 million audited possessions** from 12.47 million regular-season events stored in MySQL on Amazon RDS and wrote the results to Amazon S3 as Parquet. A Python Monte Carlo engine samples those possessions to simulate the rest of a game. Through a Python API, the React console shows how a change in shot selection or pace shifts the projected final score and the chance of covering a spread.
 
 [System architecture](docs/architecture.md) · [Spark job](scripts/warehouse/run_emr_regular_season_warehouse.py) · [Warehouse checks](scripts/warehouse/README.md) · [See the replay](#what-if-dallas-takes-more-threes) · [Try a trader decision without AWS](docs/game-desk-demo.md#blind-replay)
 

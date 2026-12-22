@@ -1,6 +1,6 @@
 # NBA Play-by-Play Data Pipeline & What-If Simulator
 
-**My team and I built Trader Console and Intelligence Hub to bring human judgment into the prediction loop.** A sportsbook trader may spot a shift in playing style that the historical model misses. During an NBA replay, the trader can translate that observation into a temporary adjustment, rerun the forecast and compare the result with the unchanged baseline.
+Dallas has the ball against San Antonio. Suppose a trader expects Dallas to take more threes. How much does that change its chance of winning by at least seven? My team built **Trader Console** so a trader can run the rest of the game twice from the same possession, once with the historical baseline and once with that assumption. **Intelligence Hub** retrieves source passages the trader can consult when deciding whether to make a change.
 
 **My role · Barry Niu, data engineering** — I built a PySpark pipeline on Amazon EMR that turned **12.47 million regular-season events into 4.82 million audited possessions** in an S3 Parquet warehouse. I also built the conditional simulation service and connected it to a React replay through a Python API.
 
@@ -15,6 +15,8 @@
 Independent academic team project using DraftKings as a case study. The team has no official affiliation with DraftKings.
 
 ## How the pipeline works
+
+Answering the Dallas question starts with a missed three. If Dallas gets the offensive rebound and scores two, the final possession is worth two points, yet it still contained a three-point attempt. To find possessions like this and simulate how much time they consume, we first had to turn individual shots, rebounds and fouls into ordered possessions.
 
 ```mermaid
 flowchart LR
@@ -86,9 +88,13 @@ The [Python API](scripts/game_monitor/web_api.py#L135-L148) checks replies again
 
 ### How reliable is the range a trader sees?
 
-On 297 held-out games from 2005–06, the updated team model’s 80% interval for final total covered **72.4%** of observed results. [Calibrating the same simulated paths](docs/report/calibration-v5/README.md) raised coverage to **79.8%** by widening the interval. Home win probabilities showed no clear improvement. The [optional replay](docs/report/calibration-v5/trader-console.png) lets a reviewer switch between raw and calibrated forecasts at the four evaluated checkpoints.
+When the console gives an 80% range for the final total, a trader should expect roughly eight games in ten to finish inside it. We used earlier seasons to learn how much weight to give simulated finishes, then froze those weights before testing on 297 games from 2005–06. Across four checkpoints per game, the original 80% interval contained the final total **72.4%** of the time. Calibration widened the interval by **6.46 points** on average and brought coverage to **79.8%**. Home win probabilities showed no clear improvement. [Held-out results](docs/report/calibration-v5/README.md) · [Raw and calibrated forecasts in the console](docs/report/calibration-v5/trader-console.png)
 
-An automatic pace rule showed no clear benefit. To measure human judgment separately, the [blind replay](docs/game-desk-demo.md#blind-replay) records the trader’s decision before revealing results. Real decisions are pending. Anyone can [try the workflow with fictional games](docs/report/calibration-v5/practice.png).
+The Dallas replay measures how much one assumption moves a forecast. Whether traders consistently improve forecasts remains an open question. An automatic halftime pace rule showed no clear benefit. We built a blind replay that records each decision before revealing results. At project close, human decision value remains unmeasured. [Blind replay guide](docs/game-desk-demo.md#blind-replay) · [Fictional practice example](docs/report/calibration-v5/practice.png)
+
+### A question for future work
+
+Could player ratings help the simulator adapt when a team's lineup changes? One possible extension is a **Kalman filter for player ratings**. It would carry forward each player's estimated contribution and its uncertainty, then update both as new game evidence arrives. A future study could compare forecasts using those ratings with the existing team profiles on fresh games.
 
 ## Explore further
 

@@ -1,5 +1,7 @@
 # December 17 · Calibration results and trader replay
 
+**December 22 closeout.** The project ends with the reported V5 results. The [portfolio README](../../README.md) connects the Dallas replay, possession reconstruction and held-out calibration results. Participant testing is no longer an active next step. Kalman-filter player ratings are a possible future study.
+
 The local branch `feature/calibration-blind-replay` completed the test registered in `41d6feb` with the calibration frozen in `76a168d`. This supersedes the [December 16 pause](2026-12-16-calibration-and-blind-replay.md). Start with the [portfolio overview](../../README.md), [results and plots](../report/calibration-v5/README.md) and [demo guide](../game-desk-demo.md).
 
 ## Forecast performance
